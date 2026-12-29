@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لُوت | Loot</title>
+  <!-- Google Font: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+          colors: {
+            navy: '#0f172a',
+            navyLight: '#1e293b',
+            brand: '#ff9900',
+            brandDark: '#ff6a00',
+            priceRed: '#b12704',
+            buyYellow: '#ffd814',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+    body { background-color: #eaeded; color: #0f1111; overflow-x: hidden; margin: 0; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pb-safe { padding-bottom: 6.75rem; }
+    @media (min-width: 768px) { .pb-safe { padding-bottom: 2.5rem; } }
+    @keyframes aiPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.7), 0 8px 22px rgba(15, 23, 42, 0.45); }
+      50% { box-shadow: 0 0 0 11px rgba(168, 85, 247, 0), 0 10px 28px rgba(15, 23, 42, 0.55); }
+    }
+    .ai-center-btn { animation: aiPulse 2.2s infinite; }
+    /* Pinned edge language toggle */
+    .pinned-lang-edge {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 45;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+    html[dir="rtl"] .pinned-lang-edge { left: 0; border-radius: 0 12px 12px 0; }
+    html[dir="ltr"] .pinned-lang-edge { right: 0; border-radius: 12px 0 0 12px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Pinned Edge Language Toggle -->
+  <button
+    type="button"
+    id="pinnedLangEdgeBtn"
+    onclick="toggleLanguage()"
+    class="pinned-lang-edge bg-navy/95 hover:bg-brand text-brand hover:text-navy border border-brand/60 px-1.5 py-3 text-[11px] font-black shadow-lg transition focus:outline-none"
+    title="تبديل اللغة / Switch Language"
+  >
+    EN
+  </button>
+
+  <!-- ================= HEADER ================= -->
+  <header class="bg-navy text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2 sm:gap-3">
+      <!-- Brand Logo -->
+      <button type="button" onclick="switchView('home')" class="flex items-baseline gap-1.5 shrink-0 focus:outline-none">
+        <span id="brandLogoText" class="text-brand text-2xl sm:text-3xl font-black tracking-tight">لُوت</span>
+        <span id="brandSubLogo" class="text-[11px] text-purple-300 font-bold">Loot</span>
+      </button>
+
+      <!-- Desktop Location -->
+      <button type="button" onclick="switchView('categories')" class="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-white/10 transition shrink-0">
+        <span class="text-lg">🎮</span>
+        <div class="leading-tight text-start">
+          <div id="headerDeliverToLabel" class="text-[10px] text-gray-300 font-semibold">التسليم إلى</div>
+          <div id="headerLocationLabel" class="text-xs font-black text-white">كل المحافظات</div>
+        </div>
+      </button>
+
+      <!-- Search -->
+      <div class="flex-1 flex items-center bg-white rounded-xl overflow-hidden shadow-inner focus-within:ring-2 focus-within:ring-brand">
+        <input
+          id="globalSearchInput"
+          type="text"
+          oninput="handleGlobalSearch()"
+          onkeydown="if(event.key==='Enter'){switchView('categories');}"
+          placeholder="ابحث عن حساب ببجي، فري فاير، باونتي راش، روبلوكس..."
+          class="w-full py-2 px-3 text-sm font-semibold text-gray-900 focus:outline-none"
+        />
+        <button type="button" onclick="switchView('categories')" class="bg-brand hover:bg-amber-500 text-navy px-3.5 py-2 font-black text-sm transition shrink-0" title="بحث">🔍</button>
+      </div>
+
+      <!-- Country / Currency Switcher (EG / SA / US) -->
+      <select
+        id="countrySwitcher"
+        onchange="switchCountry(this.value)"
+        aria-label="Country Switcher"
+        class="bg-navyLight text-amber-300 border border-white/25 rounded-xl px-2 py-1.5 text-xs font-black focus:outline-none focus:border-brand shrink-0 cursor-pointer"
+      >
+        <option value="EG">🇪🇬 EGP</option>
+        <option value="SA">🇸🇦 SAR</option>
+        <option value="US">🇺🇸 USD</option>
+      </select>
+
+      <span id="lootConnectionBadge" title="حالة الاتصال" class="shrink-0 text-[10px] font-black px-2 py-1 rounded-lg bg-gray-600 text-white">Local</span>
+
+      <!-- Language Toggle Button -->
+      <button
+        type="button"
+        id="langToggleBtn"
+        onclick="toggleLanguage()"
+        class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-white/15 hover:bg-white/25 border border-white/25 text-amber-300 transition shrink-0"
+        title="تبديل اللغة / Switch Language"
+      >
+        EN
+      </button>
+
+      <!-- Desktop Buttons -->
+      <div class="hidden md:flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openAiAssistantModal()" class="px-3 py-2 rounded-xl text-xs font-black bg-gradient-to-l from-purple-500 to-indigo-600 text-white hover:opacity-90 transition shadow flex items-center gap-1.5">
+          <span id="desktopAiBtnText">اسأل لُوت</span>
+          <span class="bg-navy text-white text-[10px] px-1.5 py-0.5 rounded-full" id="desktopAiQuotaBadge">5/5</span>
+        </button>
+        <button type="button" id="desktopSellBtnText" onclick="switchView('sell')" class="px-3 py-2 rounded-lg text-xs font-extrabold bg-white/10 hover:bg-white/20 transition">+ اعرض حسابك</button>
+        <button type="button" id="desktopAdminBtnText" onclick="openAdminModal()" class="px-3 py-2 rounded-lg text-xs font-extrabold bg-amber-500/20 text-brand border border-brand/40 hover:bg-brand hover:text-navy transition">دخول الأدمن 👑</button>
+        <button type="button" onclick="switchView('cart')" class="flex items-center gap-1.5 bg-brand hover:bg-amber-500 text-navy font-black text-xs px-3.5 py-2 rounded-xl transition shadow">
+          <span id="desktopCartBtnText">السلة</span><span>🛒</span>
+          <span id="desktopCartBadge" class="bg-navy text-white text-[11px] min-w-[20px] h-[20px] px-1 rounded-full flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Sub-Navigation -->
+    <nav class="bg-navyLight text-white/95 text-xs font-bold border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-3 py-2 flex items-center gap-4 overflow-x-auto no-scrollbar whitespace-nowrap">
+        <button type="button" id="subnavHome" onclick="switchView('home')" class="hover:text-brand transition">🏠 الرئيسية</button>
+        <button type="button" id="subnavAllCats" onclick="openCategoryFilter('الكل')" class="hover:text-brand transition">🎮 كل الألعاب</button>
+        <button type="button" id="subnavBounty" onclick="openCategoryFilter('باونتي راش')" class="hover:text-brand transition text-amber-300">🏴‍☠️ باونتي راش</button>
+        <button type="button" id="subnavBrawl" onclick="openCategoryFilter('براول ستارز')" class="hover:text-brand transition text-pink-300">⭐ براول ستارز</button>
+        <button type="button" id="subnavFF" onclick="openCategoryFilter('فري فاير')" class="hover:text-brand transition text-orange-300">🔥 فري فاير</button>
+        <button type="button" id="subnavPUBG" onclick="openCategoryFilter('ببجي')" class="hover:text-brand transition text-yellow-300">🔫 ببجي</button>
+        <button type="button" id="subnavRoblox" onclick="openCategoryFilter('روبلوكس')" class="hover:text-brand transition text-emerald-300">🧱 روبلوكس</button>
+        <button type="button" id="subnavOther" onclick="openCategoryFilter('أخرى')" class="hover:text-brand transition">🕹️ أخرى</button>
+        <button type="button" id="subnavChats" onclick="switchView('chats')" class="hover:text-brand transition text-sky-300">💬 المحادثات</button>
+        <button type="button" id="subnavSell" onclick="switchView('sell')" class="hover:text-brand transition text-amber-300">🏪 افتح متجرك</button>
+        <button type="button" id="subnavSupport" onclick="openSupportModal()" class="hover:text-brand transition">💬 خدمة العملاء</button>
+        <button type="button" id="subnavAdmin" onclick="openAdminModal()" class="hover:text-brand transition text-brand">دخول الأدمن 👑</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 pt-3 pb-safe">
+
+    <!-- VIEW 1: HOME -->
+    <section id="view-home" class="view-section active space-y-4">
+      <div class="bg-gradient-to-l from-indigo-900 via-purple-800 to-navy rounded-2xl p-5 sm:p-8 text-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-4 border border-purple-500/30">
+        <div class="text-center sm:text-start space-y-2 max-w-xl">
+          <span id="heroBadge" class="inline-block bg-brand text-navy text-[11px] font-black px-3 py-1 rounded-full">سوق الجيمرز 100% 🎮</span>
+          <h1 id="heroTitle" class="text-2xl sm:text-4xl font-black leading-tight">حسابك وشحنك بأمان .. وفي ثواني 🚀</h1>
+          <p id="heroSubtitle" class="text-sm sm:text-base font-semibold text-white/90">باونتي راش، براول ستارز، فري فاير، ببجي، روبلوكس وأكتر.</p>
+          <div class="pt-2 flex flex-wrap justify-center sm:justify-start gap-2.5">
+            <button type="button" id="heroBrowseBtn" onclick="switchView('categories')" class="bg-brand hover:bg-amber-500 text-navy font-black text-sm px-5 py-2.5 rounded-xl shadow transition">تصفح الألعاب</button>
+            <button type="button" id="heroFreeProductBtn" onclick="switchView('sell')" class="bg-white hover:bg-gray-100 text-navy font-black text-sm px-5 py-2.5 rounded-xl shadow transition">+ أول إعلان مجاني 🎁</button>
+          </div>
+        </div>
+        <div class="text-6xl sm:text-8xl select-none drop-shadow">🕹️</div>
+      </div>
+
+      <!-- Category Chips -->
+      <div id="homeCategoryChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Type Filter -->
+      <div class="flex items-center justify-between flex-wrap gap-2 bg-white rounded-2xl px-4 py-2.5 shadow-sm border border-gray-100">
+        <span id="homeCondLabel" class="text-xs font-black text-navy">نوع العرض:</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="setHomeConditionFilter('الكل')" data-cond="الكل" id="condBtnAll" class="home-cond-btn bg-navy text-white text-xs font-black px-3.5 py-1.5 rounded-xl transition">الكل</button>
+          <button type="button" onclick="setHomeConditionFilter('حساب')" data-cond="حساب" id="condBtnNew" class="home-cond-btn bg-gray-100 text-gray-700 text-xs font-black px-3.5 py-1.5 rounded-xl transition">حسابات 👤</button>
+          <button type="button" onclick="setHomeConditionFilter('شحن')" data-cond="شحن" id="condBtnUsed" class="home-cond-btn bg-gray-100 text-gray-700 text-xs font-black px-3.5 py-1.5 rounded-xl transition">شحن وأيتمز 💎</button>
+        </div>
+      </div>
+
+      <!-- Quick Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <button type="button" onclick="openCategoryFilter('باونتي راش')" class="text-start bg-white rounded-2xl p-3.5 shadow-sm hover:shadow transition border border-gray-100 flex items-center gap-3">
+          <div class="text-2xl bg-amber-50 w-11 h-11 rounded-xl flex items-center justify-center shrink-0">🏴‍☠️</div>
+          <div>
+            <div id="quickBountyTitle" class="font-black text-sm text-navy">باونتي راش</div>
+            <div id="quickBountySub" class="text-[11px] text-gray-500 font-bold">حسابات وجواهر</div>
+          </div>
+        </button>
+        <button type="button" onclick="openCategoryFilter('ببجي')" class="text-start bg-white rounded-2xl p-3.5 shadow-sm hover:shadow transition border border-yellow-200 flex items-center gap-3">
+          <div class="text-2xl bg-yellow-50 w-11 h-11 rounded-xl flex items-center justify-center shrink-0">🔫</div>
+          <div>
+            <div id="quickPubgTitle" class="font-black text-sm text-navy">ببجي موبايل</div>
+            <div id="quickPubgSub" class="text-[11px] text-amber-700 font-bold">حسابات وشدات UC</div>
+          </div>
+        </button>
+        <button type="button" onclick="switchView('sell')" class="text-start bg-white rounded-2xl p-3.5 shadow-sm hover:shadow transition border border-gray-100 flex items-center gap-3">
+          <div class="text-2xl bg-blue-50 w-11 h-11 rounded-xl flex items-center justify-center shrink-0">🏪</div>
+          <div>
+            <div id="quickStoreTitle" class="font-black text-sm text-navy">افتح متجرك</div>
+            <div id="quickStoreSub" class="text-[11px] text-emerald-700 font-bold">أول إعلان مجاني!</div>
+          </div>
+        </button>
+        <button type="button" onclick="openAdPaymentModal()" class="text-start bg-white rounded-2xl p-3.5 shadow-sm hover:shadow transition border border-dashed border-brand flex items-center gap-3">
+          <div class="text-2xl bg-orange-50 w-11 h-11 rounded-xl flex items-center justify-center shrink-0">📢</div>
+          <div>
+            <div id="quickAdsTitle" class="font-black text-sm text-navy">اعلن عندنا</div>
+            <div id="quickAdsSub" class="text-[11px] text-priceRed font-bold">من 20 ج / يوم</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Real Products -->
+      <div class="space-y-3 pt-1">
+        <div class="flex items-center justify-between">
+          <h2 id="homeProductsTitle" class="text-lg sm:text-xl font-black text-navy">أحدث عروض الألعاب 🎮</h2>
+          <button type="button" id="viewAllLink" onclick="switchView('categories')" class="text-xs sm:text-sm font-black text-brandDark hover:underline">عرض الكل ←</button>
+        </div>
+        <div id="homeProductsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="homeEmptyState" class="bg-white rounded-2xl p-8 text-center shadow-sm border border-gray-100">
+          <div id="homeEmptyIcon" class="text-5xl mb-3">🎮</div>
+          <h3 id="homeEmptyTitle" class="text-lg font-black text-navy">لسه مفيش عروض ألعاب معروضة حالياً</h3>
+          <p id="homeEmptyDesc" class="text-sm text-gray-500 font-semibold mt-1">كن أول جيمر أو تاجر يعرض حسابه أو شحنه — <b>أول إعلان مجاني بالكامل (0) 🎁</b></p>
+          <button type="button" id="homeEmptyAddBtn" onclick="switchView('sell')" class="mt-4 bg-brand hover:bg-amber-500 text-navy font-black px-6 py-3 rounded-xl shadow transition text-sm">أضف أول عرض مجاناً 🚀</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CATEGORIES -->
+    <section id="view-categories" class="view-section space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="categoriesHeading" class="text-lg font-black text-navy">تصفية وبحث عروض الألعاب 🔎</h2>
+          <button type="button" id="resetFiltersBtn" onclick="resetFilters()" class="text-xs font-extrabold text-priceRed hover:underline">مسح الفلاتر</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <select id="filterCategory" onchange="renderCategoriesView()" class="w-full p-2.5 border border-gray-200 rounded-xl font-bold text-sm bg-gray-50 focus:outline-none focus:border-brand"></select>
+          <select id="filterCondition" onchange="renderCategoriesView()" class="w-full p-2.5 border border-gray-200 rounded-xl font-bold text-sm bg-gray-50 focus:outline-none focus:border-brand"></select>
+          <select id="filterGov" onchange="onFilterGovChange()" class="w-full p-2.5 border border-gray-200 rounded-xl font-bold text-sm bg-gray-50 focus:outline-none focus:border-brand"></select>
+          <select id="filterCity" onchange="renderCategoriesView()" class="w-full p-2.5 border border-gray-200 rounded-xl font-bold text-sm bg-gray-50 focus:outline-none focus:border-brand"></select>
+        </div>
+        <div id="filterCountLabel" class="text-xs font-bold text-gray-500">0 عرض متاح</div>
+      </div>
+
+      <div id="categoriesProductsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="categoriesEmptyState" class="bg-white rounded-2xl p-8 text-center shadow-sm border border-gray-100">
+        <div class="text-4xl mb-2">🔍</div>
+        <h3 id="catEmptyTitle" class="font-black text-navy">لا توجد عروض مطابقة لبحثك</h3>
+        <p id="catEmptyDesc" class="text-xs text-gray-500 font-semibold mt-1">جرب تغيير اللعبة أو النوع، أو أضف عرضك الآن مجاناً.</p>
+        <button type="button" id="catEmptyAddBtn" onclick="switchView('sell')" class="mt-4 bg-brand text-navy font-black px-5 py-2.5 rounded-xl text-sm">+ أول إعلان مجاني</button>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PRODUCT DETAILS -->
+    <section id="view-product" class="view-section space-y-4">
+      <button type="button" onclick="goBackFromProduct()" class="inline-flex items-center gap-1.5 bg-white px-4 py-2 rounded-xl text-sm font-black text-navy shadow-sm border border-gray-200 hover:bg-gray-50 transition">
+        <span>→</span><span id="backToProductsLabel">رجوع للعروض</span>
+      </button>
+      <div id="productDetailContainer" class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden"></div>
+    </section>
+
+    <!-- VIEW 4: CART -->
+    <section id="view-cart" class="view-section space-y-4">
+      <h2 id="cartHeading" class="text-xl font-black text-navy">السلة وإتمام الطلب 🛒</h2>
+      <div id="cartEmptyView" class="bg-white rounded-2xl p-8 text-center shadow-sm border border-gray-100">
+        <div class="text-5xl mb-3">🛒</div>
+        <h3 id="cartEmptyTitle" class="text-lg font-black text-navy">سلتك فاضية حالياً</h3>
+        <p id="cartEmptyDesc" class="text-sm text-gray-500 mt-1">تصفح عروض الألعاب والحسابات وأضف اللي محتاجه.</p>
+        <button type="button" id="cartShopNowBtn" onclick="switchView('home')" class="mt-4 bg-buyYellow hover:bg-amber-400 text-navy font-black px-6 py-3 rounded-xl shadow text-sm">تسوق الآن</button>
+      </div>
+
+      <div id="cartContentView" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div id="cartItemsList" class="lg:col-span-2 space-y-3"></div>
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100 space-y-4 h-fit">
+          <h3 id="orderSummaryTitle" class="font-black text-base text-navy border-b pb-2">ملخص الطلب</h3>
+          <div class="space-y-1.5 text-sm font-bold text-gray-700">
+            <div class="flex justify-between"><span id="subtotalLabel">المجموع الفرعي:</span><span id="cartSubtotal">0 ج</span></div>
+            <div class="flex justify-between"><span id="deliveryLabel">رسوم الوساطة/التسليم:</span><span id="cartDelivery">0 ج</span></div>
+            <div class="flex justify-between text-base font-black text-navy pt-2 border-t">
+              <span id="totalLabel">الإجمالي:</span><span id="cartTotal" class="text-priceRed">0 ج</span>
+            </div>
+          </div>
+
+          <form id="checkoutForm" onsubmit="submitOrder(event)" class="space-y-3 pt-2 border-t text-sm">
+            <div>
+              <label id="lblOrderName" class="block text-xs font-extrabold text-gray-700 mb-1">اسم المشتري *</label>
+              <input id="orderName" required type="text" placeholder="الاسم بالكامل" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+            <div>
+              <label id="lblOrderPhone" class="block text-xs font-extrabold text-gray-700 mb-1">رقم الموبايل / واتساب *</label>
+              <input id="orderPhone" required type="tel" placeholder="01xxxxxxxxx" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+            <div>
+              <label id="lblOrderAddress" class="block text-xs font-extrabold text-gray-700 mb-1">ID اللعبة أو تفاصيل التسليم *</label>
+              <input id="orderAddress" required type="text" placeholder="مثال: ID حسابك للشحن أو طريقة الاستلام" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+            <div class="space-y-2">
+              <label id="lblPayMethod" class="block text-xs font-extrabold text-gray-700">طريقة الدفع *</label>
+              <label class="flex items-center gap-2 bg-gray-50 border border-gray-200 p-2.5 rounded-xl cursor-pointer font-bold text-xs">
+                <input type="radio" name="orderPayMethod" value="cash" checked onchange="toggleWalletNote()" class="accent-brand" />
+                <span id="payCashLabel">الدفع عند المقابلة / الاستلام</span>
+              </label>
+              <label class="flex items-center gap-2 bg-gray-50 border border-gray-200 p-2.5 rounded-xl cursor-pointer font-bold text-xs">
+                <input type="radio" name="orderPayMethod" value="wallet" onchange="toggleWalletNote()" class="accent-brand" />
+                <span id="payWalletLabel">محفظة إلكترونية / أورنج كاش</span>
+              </label>
+              <div id="walletPayNote" class="hidden bg-amber-50 border border-brand/50 rounded-xl p-3 text-xs font-bold text-navy leading-relaxed">
+                حوّل إجمالي الطلب على رقم المحفظة الإلكترونية / أورنج كاش <b class="text-priceRed select-all">01284844575</b>، ثم اضغط تأكيد الطلب وسيتواصل معك البائع فوراً.
+              </div>
+            </div>
+            <button type="submit" id="confirmOrderBtn" class="w-full bg-buyYellow hover:bg-amber-400 active:scale-95 text-navy font-black py-3 rounded-xl shadow transition">تأكيد الطلب الآن ✅</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: SELL / ADD PRODUCT -->
+    <section id="view-sell" class="view-section space-y-5">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="sellHeading" class="text-xl font-black text-navy">أضف عرضك في لُوت 🏪</h2>
+            <p id="sellSubtitle" class="text-xs sm:text-sm text-gray-500 font-semibold mt-0.5">حسابك أو عرضك يظهر فوراً للجيمرز بصورته جنب الاسم.</p>
+          </div>
+          <span id="freeProductBadge" class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-black px-3 py-1.5 rounded-full">
+            + أول إعلان مجاني 🎁 (0)
+          </span>
+        </div>
+
+        <div id="freeProductBanner" class="mt-3 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl p-3.5 text-sm font-black flex items-center gap-2">
+          <span class="text-xl">🎁</span>
+          <span id="freeBannerText">أول إعلان لك مجاني بالكامل! اعرض حسابك أو شحنك الأول بـ 0 بدون أي اشتراك أو تحويل.</span>
+        </div>
+
+        <form id="addProductForm" onsubmit="submitNewProduct(event)" class="mt-4 space-y-3.5 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label id="lblPName" class="block text-xs font-extrabold text-gray-700 mb-1">اسم الحساب / العرض *</label>
+              <input id="pName" type="text" required placeholder="مثال: حساب ببجي ميثيك فاشون أو 660 UC" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+            <div>
+              <label id="lblPCat" class="block text-xs font-extrabold text-gray-700 mb-1">اللعبة *</label>
+              <select id="pCategory" required class="w-full p-2.5 border border-gray-300 rounded-xl font-bold bg-gray-50 focus:outline-none focus:border-brand"></select>
+            </div>
+            <div>
+              <label id="lblPCond" class="block text-xs font-extrabold text-gray-700 mb-1">نوع العرض *</label>
+              <select id="pCondition" required class="w-full p-2.5 border border-gray-300 rounded-xl font-bold bg-gray-50 focus:outline-none focus:border-brand"></select>
+            </div>
+          </div>
+
+          <!-- Images & Video Upload -->
+          <div class="bg-purple-50/70 border-2 border-dashed border-purple-400 rounded-2xl p-4 space-y-3">
+            <div id="mediaBoxTitle" class="text-xs font-black text-navy">📸 صور وفيديو الحساب / العرض (سكرين شوت واضح للسكنات أو اللفل)</div>
+            <div>
+              <label id="lblPImgs" class="block text-xs font-extrabold text-gray-700 mb-1">اختر صور العرض (يمكنك اختيار أكثر من صورة)</label>
+              <input id="pImage" type="file" accept="image/*" multiple onchange="handleProductImageUpload(event)" class="w-full text-xs bg-white file:mx-2 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand file:text-navy cursor-pointer border border-gray-200 rounded-xl p-1.5" />
+              <div id="pImagePreviewWrap" class="hidden mt-2 flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-gray-200"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label id="lblPVidFile" class="block text-xs font-extrabold text-gray-700 mb-1">فيديو استعراض الحساب (اختياري)</label>
+                <input id="pVideoFile" type="file" accept="video/*" onchange="handleProductVideoUpload(event)" class="w-full text-xs bg-white file:mx-2 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-navy file:text-white cursor-pointer border border-gray-200 rounded-xl p-1.5" />
+              </div>
+              <div>
+                <label id="lblPVidUrl" class="block text-xs font-extrabold text-gray-700 mb-1">أو رابط فيديو مباشر (اختياري)</label>
+                <input id="pVideoUrl" type="url" placeholder="https://example.com/video.mp4" class="w-full p-2.5 bg-white border border-gray-300 rounded-xl text-xs font-semibold focus:outline-none focus:border-brand" />
+              </div>
+            </div>
+            <div id="pVideoPreviewWrap" class="hidden mt-1 bg-white p-2 rounded-xl border border-gray-200">
+              <video id="pVideoPreview" controls class="w-full max-h-48 rounded-xl bg-black"></video>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label id="lblPPrice" class="block text-xs font-extrabold text-gray-700 mb-1">السعر *</label>
+              <input id="pPrice" type="number" min="1" required placeholder="500" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+            <div>
+              <label id="lblPOldPrice" class="block text-xs font-extrabold text-gray-700 mb-1">قبل الخصم (اختياري)</label>
+              <input id="pOldPrice" type="number" min="1" placeholder="700" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label id="lblPDelivery" class="block text-xs font-extrabold text-gray-700 mb-1">رسوم التسليم *</label>
+              <input id="pDelivery" type="number" min="0" required value="0" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label id="lblPGov" class="block text-xs font-extrabold text-gray-700 mb-1">المحافظة / المنطقة *</label>
+              <select id="pGov" required onchange="onSellerGovChange()" class="w-full p-2.5 border border-gray-300 rounded-xl font-bold bg-gray-50 focus:outline-none focus:border-brand"></select>
+            </div>
+            <div>
+              <label id="lblPCity" class="block text-xs font-extrabold text-gray-700 mb-1">المدينة *</label>
+              <select id="pCity" required class="w-full p-2.5 border border-gray-300 rounded-xl font-bold bg-gray-50 focus:outline-none focus:border-brand"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label id="lblPMerchant" class="block text-xs font-extrabold text-gray-700 mb-1">اسم البائع / المتجر *</label>
+              <input id="pMerchant" type="text" required placeholder="مثال: لُوت ستور" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+            <div>
+              <label id="lblPPhone" class="block text-xs font-extrabold text-gray-700 mb-1">رقم هاتف / واتساب البائع *</label>
+              <input id="pPhone" type="tel" required placeholder="01xxxxxxxxx" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+            </div>
+          </div>
+
+          <div>
+            <label id="lblPDesc" class="block text-xs font-extrabold text-gray-700 mb-1">وصف الحساب / العرض *</label>
+            <textarea id="pDesc" rows="3" required placeholder="اكتب تفاصيل الحساب: اللفل، السكنات، الشخصيات، الربط، وهل يوجد وسيط..." class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand"></textarea>
+          </div>
+
+          <div id="paidPlanRequiredBox" class="hidden bg-amber-50 border-2 border-brand rounded-2xl p-4 space-y-3">
+            <div id="paidPlanNotice" class="text-sm font-black text-navy">
+              ⚠️ لقد استخدمت إعلانك المجاني الأول — اختر باقة وارفع إيصال التحويل على <b class="text-priceRed select-all">01284844575</b> (محفظة إلكترونية / أورنج كاش):
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold">
+              <label class="flex items-center gap-2 bg-white border border-gray-300 p-3 rounded-xl cursor-pointer">
+                <input type="radio" name="sellerPlan" value="basic" checked class="accent-brand" />
+                <span id="planOptBasic">عادي (20 ج / شهر)</span>
+              </label>
+              <label class="flex items-center gap-2 bg-white border border-gray-300 p-3 rounded-xl cursor-pointer">
+                <input type="radio" name="sellerPlan" value="pro" class="accent-brand" />
+                <span id="planOptPro">مميز (40 ج / شهر)</span>
+              </label>
+            </div>
+            <div>
+              <label id="lblPReceipt" class="block text-xs font-extrabold text-gray-700 mb-1">ارفع صورة إيصال التحويل (مطلوب) *</label>
+              <input id="pPlanReceipt" type="file" accept="image/*" onchange="handleSellerPlanReceiptUpload(event)" class="w-full text-xs file:mx-2 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-navy file:text-white cursor-pointer border border-gray-200 rounded-xl p-1.5 bg-white" />
+            </div>
+          </div>
+
+          <button id="submitProductBtn" type="submit" class="w-full bg-brand hover:bg-amber-500 active:scale-95 text-navy font-black py-3 rounded-xl shadow transition">نشر أول إعلان مجاناً الآن 🎁</button>
+        </form>
+      </div>
+
+      <!-- Plans -->
+      <div class="space-y-3">
+        <h3 id="plansHeading" class="text-lg font-black text-navy">باقات اشتراك التجار والإعلانات 💎</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white rounded-2xl p-5 border-2 border-brand shadow-sm text-center flex flex-col">
+            <h4 id="plan1Title" class="font-black text-lg text-navy">متجر عادي</h4>
+            <div id="plan1Price" class="text-2xl font-black text-priceRed my-2">20 ج / شهر</div>
+            <ul id="plan1List" class="text-xs font-bold text-gray-600 space-y-1.5 mb-4 flex-1">
+              <li>✅ حتى 20 عرض / حساب</li>
+              <li>✅ شات مباشر مع المشتري</li>
+              <li>✅ توثيق رقم الواتساب</li>
+            </ul>
+            <button type="button" onclick="openPlanPaymentModal('basic')" class="plan-sub-btn w-full bg-navy text-white font-black py-2.5 rounded-xl text-sm">اشترك الآن</button>
+          </div>
+          <div class="bg-navy text-white rounded-2xl p-5 border-2 border-navy shadow-md text-center flex flex-col">
+            <div id="plan2Tag" class="text-xs font-black text-brand mb-1">⭐ الأكثر طلباً</div>
+            <h4 id="plan2Title" class="font-black text-lg">متجر مميز</h4>
+            <div id="plan2Price" class="text-2xl font-black text-brand my-2">40 ج / شهر</div>
+            <ul id="plan2List" class="text-xs font-bold text-white/85 space-y-1.5 mb-4 flex-1">
+              <li>✅ عروض وحسابات غير محدودة</li>
+              <li>✅ أولوية الظهور في البحث</li>
+              <li>✅ إعلان بانر مجاني</li>
+            </ul>
+            <button type="button" onclick="openPlanPaymentModal('pro')" class="plan-sub-btn w-full bg-brand text-navy font-black py-2.5 rounded-xl text-sm">اشترك الآن</button>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border-2 border-dashed border-brand shadow-sm text-center flex flex-col">
+            <h4 id="plan3Title" class="font-black text-lg text-navy">إعلان مميز</h4>
+            <div id="plan3Price" class="text-2xl font-black text-priceRed my-2">50 ج / يوم</div>
+            <ul id="plan3List" class="text-xs font-bold text-gray-600 space-y-1.5 mb-4 flex-1">
+              <li>📢 بانر في أول الصفحة: 50ج/يوم</li>
+              <li>🎁 أول مرة إعلان: 20ج فقط</li>
+              <li>🚀 بيع حسابك أسرع</li>
+            </ul>
+            <button type="button" id="plan3Btn" onclick="openAdPaymentModal()" class="w-full bg-brand text-navy font-black py-2.5 rounded-xl text-sm">احجز إعلان</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: ACCOUNT & ADMIN -->
+    <section id="view-account" class="view-section space-y-4">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 id="accountHeading" class="text-xl font-black text-navy">حسابي ولوحة الأدمن 👑</h2>
+            <p id="accountSub" class="text-xs text-gray-500 font-semibold">إدارة العروض، الطلبات، الشكاوى، وإيصالات التحويل</p>
+          </div>
+          <button type="button" id="adminLogoutBtn" onclick="adminLogout()" class="hidden text-xs font-bold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg">تسجيل خروج</button>
+        </div>
+
+        <div id="adminLoginBox" class="max-w-sm mx-auto py-4 space-y-3">
+          <div id="adminNoticeBox" class="bg-amber-50 border border-brand/40 rounded-xl p-3 text-xs font-bold text-amber-900">
+            الدخول متاح فقط للإيميل المصرح به للمدير: <b dir="ltr">*********@gmail.com</b>
+          </div>
+          <input id="adminEmail" type="email" placeholder="البريد الإلكتروني" class="w-full p-3 border border-gray-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-brand" />
+          <input id="adminPassword" type="password" placeholder="كلمة المرور" class="w-full p-3 border border-gray-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-brand" />
+          <button type="button" id="adminLoginBtn" onclick="adminLogin('account')" class="w-full bg-navy hover:bg-navyLight text-white font-black py-3 rounded-xl shadow transition">دخول للوحة الأدمن 👑</button>
+        </div>
+
+        <div id="adminDashboard" class="hidden space-y-6">
+          <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3 text-xs font-black text-emerald-900 flex items-center justify-between">
+            <span id="adminAiUnlimitedNotice">👑 وضع الأدمن مفعّل — مساعد «اسأل لُوت» مفتوح لك بلا حدود (∞)</span>
+            <button type="button" id="adminOpenAiBtn" onclick="openAiAssistantModal()" class="bg-emerald-600 text-white px-3 py-1 rounded-lg">افتح الـ AI</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="bg-amber-50 border border-brand/30 p-3 rounded-2xl">
+              <div id="statProdLabel" class="text-xs font-bold text-gray-600">العروض</div>
+              <div id="statProducts" class="text-2xl font-black text-navy">0</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl">
+              <div id="statOrdLabel" class="text-xs font-bold text-gray-600">الطلبات</div>
+              <div id="statOrders" class="text-2xl font-black text-emerald-700">0</div>
+            </div>
+            <div class="bg-blue-50 border border-blue-200 p-3 rounded-2xl">
+              <div id="statRecLabel" class="text-xs font-bold text-gray-600">إيصالات التحويل</div>
+              <div id="statReceipts" class="text-2xl font-black text-blue-700">0</div>
+            </div>
+            <div class="bg-red-50 border border-red-200 p-3 rounded-2xl">
+              <div id="statCmpLabel" class="text-xs font-bold text-gray-600">الشكاوى</div>
+              <div id="statComplaints" class="text-2xl font-black text-red-700">0</div>
+            </div>
+          </div>
+
+          <div>
+            <h3 id="admSecProd" class="font-black text-navy mb-2">🎮 العروض المعروضة</h3>
+            <div id="adminProductsList" class="space-y-2"></div>
+          </div>
+          <div>
+            <h3 id="admSecOrd" class="font-black text-navy mb-2">🧾 الطلبات الواردة</h3>
+            <div id="adminOrdersList" class="space-y-2"></div>
+          </div>
+          <div>
+            <h3 id="admSecRec" class="font-black text-navy mb-2">💳 إيصالات التحويل (01284844575)</h3>
+            <div id="adminReceiptsList" class="space-y-2"></div>
+          </div>
+          <div>
+            <h3 id="admSecCmp" class="font-black text-navy mb-2">📩 شكاوى ورسائل خدمة العملاء</h3>
+            <div id="adminComplaintsList" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 7: CHATS -->
+    <section id="view-chats" class="view-section space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 id="chatsHeading" class="text-xl font-black text-navy">المحادثات 💬</h2>
+            <p id="chatsSub" class="text-xs text-gray-500 font-semibold">رسائل البائعين والعملاء المحفوظة</p>
+          </div>
+          <button type="button" id="chatsHomeBtn" onclick="switchView('home')" class="text-xs font-bold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg">الرئيسية</button>
+        </div>
+        <div id="chatsListContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= MOBILE BOTTOM NAV (ALWAYS VISIBLE) ================= -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] z-30">
+    <div class="grid grid-cols-5 items-end px-1 pt-1.5 pb-1">
+      <button type="button" onclick="switchView('home')" data-nav="home" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 text-navy pb-1.5 pt-1">
+        <span class="text-xl leading-none">🏠</span>
+        <span id="mobNavHome" class="text-[10px] font-extrabold">الرئيسية</span>
+      </button>
+
+      <button type="button" onclick="switchView('categories')" data-nav="categories" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 text-gray-500 pb-1.5 pt-1">
+        <span class="text-xl leading-none">🎮</span>
+        <span id="mobNavCats" class="text-[10px] font-extrabold">الألعاب</span>
+      </button>
+
+      <!-- Big Glowing Center Anime/Gamer AI Button -->
+      <div class="flex flex-col items-center justify-end pb-1">
+        <button
+          type="button"
+          onclick="openAiAssistantModal()"
+          aria-label="اسأل لُوت"
+          class="ai-center-btn -mt-9 w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 via-indigo-600 to-navy border-4 border-white flex items-center justify-center shadow-2xl active:scale-95 transition-transform focus:outline-none overflow-hidden ring-2 ring-purple-400/50"
+        >
+          <svg viewBox="0 0 64 64" class="w-12 h-12 mt-1" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 64C12 47 20 40 32 40C44 40 52 47 52 64Z" fill="#312e81"/>
+            <path d="M25 41L32 54L39 41Z" fill="#f59e0b"/>
+            <rect x="28" y="34" width="8" height="8" rx="2" fill="#f5c6a5"/>
+            <path d="M15 26L11 18L19 18L21 9L29 14L35 7L40 15L49 12L46 21L53 24L47 30Z" fill="#1e1b4b"/>
+            <path d="M20 24C20 18 25 16 32 16C39 16 44 18 44 24C44 33 38 38 32 38C26 38 20 33 20 24Z" fill="#ffe0c2"/>
+            <ellipse cx="27" cy="27" rx="3.2" ry="3.8" fill="#0f172a"/>
+            <ellipse cx="37" cy="27" rx="3.2" ry="3.8" fill="#0f172a"/>
+            <circle cx="26" cy="25.8" r="1.2" fill="#38bdf8"/>
+            <circle cx="36" cy="25.8" r="1.2" fill="#38bdf8"/>
+            <circle cx="28" cy="28.3" r="0.7" fill="#ffffff"/>
+            <circle cx="38" cy="28.3" r="0.7" fill="#ffffff"/>
+            <path d="M29.5 33C31 34.5 33 34.5 34.5 33" stroke="#9a3412" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+            <path d="M18 24C20 15 26 12 32 13C38 12 44 15 46 24L42 19L37 24L32 17L27 24L22 19Z" fill="#312e81"/>
+            <path d="M16 26C16 14 23 9 32 9C41 9 48 14 48 26" stroke="#ff9900" stroke-width="3" fill="none"/>
+            <rect x="13" y="22" width="6" height="11" rx="3" fill="#ff9900"/>
+            <rect x="45" y="22" width="6" height="11" rx="3" fill="#ff9900"/>
+            <circle cx="16" cy="27.5" r="1.5" fill="#0f172a"/>
+            <circle cx="48" cy="27.5" r="1.5" fill="#0f172a"/>
+            <path d="M17 31C19 35 23 36 27 35" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <circle cx="27.5" cy="35" r="1.5" fill="#ff9900"/>
+          </svg>
+        </button>
+        <span id="aiCenterQuotaBadge" class="text-[9px] font-black text-purple-700 mt-0.5 leading-none">5/5</span>
+      </div>
+
+      <button type="button" onclick="switchView('cart')" data-nav="cart" class="bottom-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-gray-500 pb-1.5 pt-1">
+        <span class="text-xl leading-none">🛒</span>
+        <span id="mobNavCart" class="text-[10px] font-extrabold">السلة</span>
+        <span id="mobileCartBadge" class="absolute -top-0.5 left-1/2 translate-x-1 bg-brand text-navy text-[9px] font-black min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center border border-white">0</span>
+      </button>
+
+      <button type="button" onclick="switchView('account')" data-nav="account" class="bottom-nav-btn flex flex-col items-center justify-center gap-0.5 text-gray-500 pb-1.5 pt-1">
+        <span class="text-xl leading-none">👑</span>
+        <span id="mobNavAccount" class="text-[10px] font-extrabold">حسابي</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MODAL BACKDROP ================= -->
+  <div id="modalBackdrop" onclick="closeModals()" class="hidden fixed inset-0 bg-black/50 backdrop-blur-[1px] z-40"></div>
+
+  <!-- AI Assistant Modal ("اسأل لُوت") -->
+  <div id="aiAssistantModal" class="hidden fixed inset-0 sm:inset-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-1/2 sm:-translate-y-1/2 w-full sm:max-w-md h-full sm:h-[85vh] flex flex-col bg-[#f8fafc] sm:rounded-3xl shadow-2xl z-50 overflow-hidden sm:border sm:border-purple-400/50">
+    <div class="bg-gradient-to-l from-indigo-900 via-purple-700 to-navy text-white px-4 py-3.5 flex items-center justify-between shrink-0 shadow-sm">
+      <div class="w-10"></div>
+      <div class="text-center">
+        <h3 id="aiModalTitle" class="font-black text-lg leading-tight text-white">اسأل لُوت 🎮</h3>
+        <p id="aiModalQuotaLabel" class="text-[11px] text-white/95 font-bold">المتبقي اليوم: 5 / 5</p>
+      </div>
+      <button type="button" onclick="closeModals()" class="w-10 h-10 rounded-2xl bg-white text-navy hover:bg-gray-100 font-black text-lg flex items-center justify-center shadow">→</button>
+    </div>
+
+    <div id="aiMessages" class="p-4 flex-1 overflow-y-auto space-y-3 bg-[#f8fafc]">
+      <div class="flex flex-col items-center justify-center text-center py-6 px-3 space-y-3">
+        <div class="w-36 h-36 rounded-full bg-gradient-to-b from-purple-100 via-indigo-100 to-amber-50 border-4 border-purple-500/60 shadow-xl flex items-center justify-center overflow-hidden">
+          <svg viewBox="0 0 64 64" class="w-32 h-32 mt-2" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 64C12 47 20 40 32 40C44 40 52 47 52 64Z" fill="#312e81"/>
+            <path d="M25 41L32 54L39 41Z" fill="#f59e0b"/>
+            <rect x="28" y="34" width="8" height="8" rx="2" fill="#f5c6a5"/>
+            <path d="M15 26L11 18L19 18L21 9L29 14L35 7L40 15L49 12L46 21L53 24L47 30Z" fill="#1e1b4b"/>
+            <path d="M20 24C20 18 25 16 32 16C39 16 44 18 44 24C44 33 38 38 32 38C26 38 20 33 20 24Z" fill="#ffe0c2"/>
+            <ellipse cx="27" cy="27" rx="3.2" ry="3.8" fill="#0f172a"/>
+            <ellipse cx="37" cy="27" rx="3.2" ry="3.8" fill="#0f172a"/>
+            <circle cx="26" cy="25.8" r="1.2" fill="#38bdf8"/>
+            <circle cx="36" cy="25.8" r="1.2" fill="#38bdf8"/>
+            <circle cx="28" cy="28.3" r="0.7" fill="#ffffff"/>
+            <circle cx="38" cy="28.3" r="0.7" fill="#ffffff"/>
+            <path d="M29.5 33C31 34.5 33 34.5 34.5 33" stroke="#9a3412" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+            <path d="M18 24C20 15 26 12 32 13C38 12 44 15 46 24L42 19L37 24L32 17L27 24L22 19Z" fill="#312e81"/>
+            <path d="M16 26C16 14 23 9 32 9C41 9 48 14 48 26" stroke="#ff9900" stroke-width="3" fill="none"/>
+            <rect x="13" y="22" width="6" height="11" rx="3" fill="#ff9900"/>
+            <rect x="45" y="22" width="6" height="11" rx="3" fill="#ff9900"/>
+            <circle cx="16" cy="27.5" r="1.5" fill="#0f172a"/>
+            <circle cx="48" cy="27.5" r="1.5" fill="#0f172a"/>
+            <path d="M17 31C19 35 23 36 27 35" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <circle cx="27.5" cy="35" r="1.5" fill="#ff9900"/>
+          </svg>
+        </div>
+        <div id="aiWelcomeText" class="text-base sm:text-lg font-black text-navy leading-relaxed max-w-xs">
+          أهلاً يا بطل في <span class="text-purple-700">لُوت</span>! أنا مساعدك الجيمر والأنمي الذكي، جاهز أساعدك في أي لعبة أو عرض 🎮
+        </div>
+      </div>
+    </div>
+
+    <div id="aiQuotaExhaustedBanner" class="hidden px-4 py-2.5 bg-red-50 border-t border-red-200 text-xs font-bold text-red-700 text-center"></div>
+
+    <div class="p-3 border-t border-purple-200/70 bg-white flex items-center gap-2 shrink-0">
+      <input id="aiInput" type="text" onkeydown="if(event.key==='Enter'){sendAiMessage();}" placeholder="اسأل عن أي لعبة أو حساب..." class="flex-1 p-3 border-2 border-purple-400/60 rounded-2xl text-sm font-semibold focus:outline-none focus:border-purple-600 bg-purple-50/30" />
+      <button type="button" id="aiSendBtn" onclick="sendAiMessage()" class="bg-gradient-to-l from-purple-600 to-indigo-700 hover:opacity-95 text-white font-black px-5 py-3 rounded-2xl text-sm shadow transition">إرسال</button>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="adminModal" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 w-auto sm:w-full max-w-sm bg-white rounded-3xl shadow-2xl z-50 overflow-hidden">
+    <div class="bg-navy text-white px-5 py-4 flex items-center justify-between">
+      <h3 id="modalAdminTitle" class="font-black text-base">دخول الأدمن 👑</h3>
+      <button type="button" onclick="closeModals()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 font-bold">✕</button>
+    </div>
+    <div class="p-5 space-y-3">
+      <div id="modalAdminNotice" class="bg-amber-50 border border-brand/40 rounded-xl p-3 text-xs font-bold text-amber-900">
+        الدخول متاح فقط للإيميل المصرح به للمدير: <b dir="ltr">*********@gmail.com</b>
+      </div>
+      <input id="modalAdminEmail" type="email" placeholder="البريد الإلكتروني" class="w-full p-3 border border-gray-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-brand" />
+      <input id="modalAdminPassword" type="password" placeholder="كلمة المرور" class="w-full p-3 border border-gray-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-brand" />
+      <button type="button" id="modalAdminBtn" onclick="adminLogin('modal')" class="w-full bg-navy hover:bg-navyLight text-white font-black py-3 rounded-xl shadow transition">دخول للوحة الأدمن 👑</button>
+    </div>
+  </div>
+
+  <!-- Customer Support Modal -->
+  <div id="supportModal" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 w-auto sm:w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-3xl shadow-2xl z-50">
+    <div class="bg-navy text-white px-5 py-4 flex items-center justify-between sticky top-0">
+      <h3 id="supportModalTitle" class="font-black text-base">خدمة العملاء والشكاوى 💬</h3>
+      <button type="button" onclick="closeModals()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 font-bold">✕</button>
+    </div>
+    <form onsubmit="submitComplaint(event)" class="p-5 space-y-3 text-sm">
+      <p id="supportModalDesc" class="text-xs font-bold text-gray-600">اكتب شكوتك أو استفسارك وهتوصل فوراً للوحة تحكم الإدارة.</p>
+      <input id="compName" required type="text" placeholder="الاسم بالكامل" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+      <input id="compPhone" required type="tel" placeholder="رقم الموبايل 01xxxxxxxxx" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+      <input id="compSubject" required type="text" placeholder="عنوان المشكلة" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+      <textarea id="compMessage" rows="3" required placeholder="اشرح المشكلة بالتفصيل..." class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand"></textarea>
+      <button type="submit" id="supportSubmitBtn" class="w-full bg-brand hover:bg-amber-500 text-navy font-black py-3 rounded-xl shadow">إرسال الشكوى للإدارة ✅</button>
+    </form>
+  </div>
+
+  <!-- Payment Receipt Modal -->
+  <div id="paymentModal" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 w-auto sm:w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-3xl shadow-2xl z-50">
+    <div class="bg-navy text-white px-5 py-4 flex items-center justify-between sticky top-0">
+      <h3 id="payModalTitle" class="font-black text-base">تأكيد الدفع عبر المحفظة الإلكترونية 💳</h3>
+      <button type="button" onclick="closeModals()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 font-bold">✕</button>
+    </div>
+    <form onsubmit="submitPaymentReceipt(event)" class="p-5 space-y-4 text-sm">
+      <div class="bg-amber-50 border border-brand/40 rounded-2xl p-3 text-xs font-bold text-navy space-y-1">
+        <div id="payPurposeLabel" class="text-gray-600">الغرض من الدفع:</div>
+        <div id="payModalPurpose" class="text-sm font-black"></div>
+      </div>
+      <p id="payInstructions" class="text-xs font-bold text-gray-700 leading-relaxed">
+        حوّل المبلغ على رقم المحفظة الإلكترونية / أورنج كاش <b class="text-priceRed select-all">01284844575</b>، ثم ارفع صورة الإيصال هنا.
+      </p>
+      <input id="receiptSender" required type="text" placeholder="اسمك أو اسم متجرك" class="w-full p-2.5 border border-gray-300 rounded-xl font-semibold focus:outline-none focus:border-brand" />
+      <input id="receiptFile" required type="file" accept="image/*" onchange="handleReceiptUpload(event)" class="w-full text-xs file:mx-2 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand file:text-navy cursor-pointer border border-gray-200 rounded-xl p-1.5" />
+      <button type="submit" id="paySubmitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 rounded-xl shadow">إرسال الإيصال ✅</button>
+    </form>
+  </div>
+
+  <!-- Merchant Chat Modal -->
+  <div id="chatModal" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 w-auto sm:w-full max-w-md max-h-[90vh] flex flex-col bg-white rounded-3xl shadow-2xl z-50 overflow-hidden">
+    <div class="bg-navy text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <h3 id="chatTitle" class="font-black text-sm sm:text-base truncate">شات مع البائع 💬</h3>
+        <p id="chatSubtitle" class="text-[11px] text-white/75 truncate"></p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a id="chatCallBtn" href="tel:" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-2.5 py-1.5 rounded-xl flex items-center gap-1">📞 <span id="callBtnLabel">اتصال</span></a>
+        <button type="button" onclick="closeModals()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 font-bold">✕</button>
+      </div>
+    </div>
+    <div id="chatMessages" class="p-4 flex-1 overflow-y-auto bg-gray-50 space-y-2.5 min-h-[220px] max-h-[340px]"></div>
+    <div class="p-2.5 border-t bg-white space-y-2 shrink-0">
+      <div class="flex items-center gap-2 text-xs font-bold">
+        <label class="cursor-pointer bg-amber-50 hover:bg-amber-100 text-navy border border-brand/40 px-2.5 py-1.5 rounded-xl flex items-center gap-1">
+          <span>📷 <span id="chatImgLabel">صورة</span></span>
+          <input type="file" accept="image/*" class="hidden" onchange="sendChatMedia(event, 'image')" />
+        </label>
+        <label class="cursor-pointer bg-sky-50 hover:bg-sky-100 text-navy border border-sky-200 px-2.5 py-1.5 rounded-xl flex items-center gap-1">
+          <span>🎥 <span id="chatVidLabel">فيديو</span></span>
+          <input type="file" accept="video/*" class="hidden" onchange="sendChatMedia(event, 'video')" />
+        </label>
+        <span id="chatAutoSavedLabel" class="text-[10px] text-gray-400 ms-auto">محفوظ تلقائياً</span>
+      </div>
+      <div class="flex gap-2">
+        <input id="chatInput" type="text" onkeydown="if(event.key==='Enter'){sendChatMessage();}" placeholder="اكتب رسالتك..." class="flex-1 p-2.5 border border-gray-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-brand" />
+        <button type="button" id="chatSendBtn" onclick="sendChatMessage()" class="bg-navy text-white font-bold px-4 rounded-xl text-sm">ابعت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[100] bg-navy text-white px-5 py-3 rounded-2xl shadow-xl border border-brand/50 font-bold text-sm flex items-center gap-2 whitespace-nowrap">
+    <span id="toastIcon">✅</span>
+    <span id="toastText">تم بنجاح</span>
+  </div>
+
+  <!-- ================= FIREBASE AUTH + FIRESTORE + STORAGE ================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot,
+      query, orderBy, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    
+
+    // أدخل بيانات مشروعك هنا. لا تضع مفاتيح خاصة أو أسراراً في هذا الملف.
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFaev8eE2RhoIgdz09RigjIDjNfPlDqig", authDomain: "loot-3f902.firebaseapp.com",
+      projectId: "loot-3f902", storageBucket: "loot-3f902.firebasestorage.app",
+      messagingSenderId: "755454567347", appId: "1:755454567347:web:0c622bdc6e34608a3c21c6"
+    };
+
+    const allowedCollections = new Set(["products","orders","receipts","complaints","conversations"]);
+    const listeners = new Map();
+    const messageListeners = new Map();
+    let resolveAuth;
+    const authReady = new Promise(resolve => { resolveAuth = resolve; });
+
+    const clean = v => typeof v === "string" ? v.replace(/[<>"'`\\]/g, c => ({"<":"‹",">":"›",'"':"”","'":"’","`":"’","\\":"/"})[c])
+      : Array.isArray(v) ? v.map(clean)
+      : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k,x]) => [k, clean(x)])) : v;
+    const cloud = {
+      enabled: false, uid: null, db: null, storage: null, status: "Local",
+      async waitForAuth() {
+        if (!this.enabled) return false;
+        return await authReady;
+      },
+      async uploadDataUrl(data) {
+        if (typeof data === "string" && data.length > 700000) throw new Error("الملف كبير");
+        return data;
+      },
+      async prepareMedia(collectionName, id, data) {
+        const out = { ...data };
+        if (collectionName === "products") {
+          if (out.video && out.video.length > 300000) out.video = "";
+          if (Array.isArray(out.imgs)) out.imgs = out.imgs.slice(0, 5);
+        }
+        return out;
+      },
+      listenConversations() {},
+      async adminSignIn(email, pass) {
+        const app = this.adminApp || (this.adminApp = initializeApp(firebaseConfig, "loot-admin"));
+        await signInWithEmailAndPassword(getAuth(app), email, pass);
+        this.adminDb = getFirestore(app);
+        ["orders","receipts","complaints"].forEach(n => onSnapshot(collection(this.adminDb, n),
+          snap => window.lootAdminRows(n, clean(snap.docs.map(d => ({ id:d.id, ...d.data() })))),
+          err => console.error(err)));
+      },
+      async adminSignOut() { if (this.adminApp) await signOut(getAuth(this.adminApp)); this.adminDb = null; },
+      async save(collectionName, id, data) {
+        if (!allowedCollections.has(collectionName)) throw new Error("Unsupported collection");
+        if (!await this.waitForAuth()) return false;
+        const prepared = await this.prepareMedia(collectionName, id, data);
+        const payload = { ...prepared, id: String(id), updatedAtMs: Date.now() };
+        if (collectionName === "products" && !payload.ownerUid) payload.ownerUid = this.uid;
+        await setDoc(doc(this.db, collectionName, String(id)), payload, { merge: true });
+        return true;
+      },
+      async remove(collectionName, id) {
+        if (!allowedCollections.has(collectionName) || !await this.waitForAuth()) return false;
+        await deleteDoc(doc(this.adminDb || this.db, collectionName, String(id)));
+        return true;
+      },
+      listen(collectionName, callback) {
+        if (!this.enabled || !allowedCollections.has(collectionName)) return () => {};
+        listeners.get(collectionName)?.();
+        const source = collectionName === "conversations"
+          ? query(collection(this.db, collectionName), where("members", "array-contains", this.uid))
+          : collection(this.db, collectionName);
+        const unsub = onSnapshot(source, snap => {
+          callback(clean(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+        }, err => {
+          console.error("Loot Firestore listener error:", err);
+          
+        });
+        listeners.set(collectionName, unsub);
+        return unsub;
+      },
+      async saveConversation(convId, data) {
+        return this.save("conversations", encodeURIComponent(String(convId)), {
+          ...Object.fromEntries(Object.entries(data).filter(([k]) => k !== "messages")), key: String(convId)
+        });
+      },
+      async sendMessage(convId, msg) {
+        if (!await this.waitForAuth()) return false;
+        const safeId = encodeURIComponent(String(convId));
+        const msgId = String(msg.id || `m_${Date.now()}_${Math.random().toString(36).slice(2,8)}`);
+        let prepared = { ...msg };
+        if (prepared.src) prepared.src = await this.uploadDataUrl(
+          prepared.src, `loot/conversations/${safeId}/messages/${msgId}`
+        );
+        const now = Number(msg.createdAtMs || Date.now());
+        await setDoc(doc(this.db, "conversations", safeId), {
+          id: String(convId), key: String(convId),
+          lastMessage: msg.text || (msg.type === "image" ? "📷 صورة" : msg.type === "video" ? "🎥 فيديو" : "رسالة"),
+          lastSenderId: this.uid, updatedAtMs: now
+        }, { merge: true });
+        await setDoc(doc(this.db, "conversations", safeId, "messages", msgId), {
+          ...prepared, id: msgId, senderId: this.uid, createdAtMs: now,
+          createdAt: serverTimestamp()
+        }, { merge: true });
+        return true;
+      },
+      listenMessages(convId, callback) {
+        if (!this.enabled) return () => {};
+        const safeId = encodeURIComponent(String(convId));
+        messageListeners.get(safeId)?.();
+        const q = query(collection(this.db, "conversations", safeId, "messages"), orderBy("createdAtMs", "asc"));
+        const unsub = onSnapshot(q, snap => callback(convId, clean(snap.docs.map(d => ({ id:d.id, ...d.data() })))), err => {
+          console.error("Loot chat listener error:", err);
+        });
+        messageListeners.set(safeId, unsub);
+        return unsub;
+      },
+      setLocal(reason, error) {
+        this.enabled = false; this.status = "Local";
+        resolveAuth(false);
+        window.dispatchEvent(new CustomEvent("loot-cloud-status", {
+          detail: { enabled:false, status:"Local", reason, error:error?.message || "" }
+        }));
+      }
+    };
+    window.lootCloud = cloud;
+    window.lootChatCloud = cloud;
+
+    function announce(enabled, extra={}) {
+      cloud.enabled = enabled; cloud.status = enabled ? "Live" : "Local";
+      const detail = { enabled, status:cloud.status, uid:cloud.uid, ...extra };
+      ["loot-cloud-ready","loot-chat-ready","loot-cloud-status"].forEach(name =>
+        window.dispatchEvent(new CustomEvent(name, { detail }))
+      );
+    }
+
+    if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
+      announce(false, { reason:"missing-config" });
+      resolveAuth(false);
+    } else {
+      try {
+        const app = initializeApp(firebaseConfig, "loot-cloud-app");
+        const auth = getAuth(app);
+        cloud.db = getFirestore(app);
+        
+        onAuthStateChanged(auth, user => {
+          if (user) {
+            cloud.uid = user.uid;
+            announce(true);
+            resolveAuth(true);
+          }
+        }, err => cloud.setLocal("auth-error", err));
+        await signInAnonymously(auth);
+      } catch (err) {
+        console.error("Firebase setup failed:", err);
+        cloud.setLocal("firebase-init-error", err);
+      }
+    }
+  </script>
+
+  <!-- ================= SCRIPT ================= -->
+  <script>
+    const ADMIN_EMAIL = 'kingmonasr02@gmail.com';
+    const WALLET_NUMBER = '01284844575';
+    const CATEGORIES = ['الكل', 'باونتي راش', 'براول ستارز', 'فري فاير', 'ببجي', 'روبلوكس', 'أخرى'];
+    const CAT_EN = {
+      'الكل': 'All Games',
+      'باونتي راش': 'Bounty Rush',
+      'براول ستارز': 'Brawl Stars',
+      'فري فاير': 'Free Fire',
+      'ببجي': 'PUBG Mobile',
+      'روبلوكس': 'Roblox',
+      'أخرى': 'Other',
+    };
+
+    const COUNTRY_CONFIG = {
+      EG: {
+        code: 'EG', currencyAr: 'ج.م', currencyShortAr: 'ج', currencyEn: 'EGP',
+        basicPlan: 20, proPlan: 40, adDaily: 50, adFirst: 20,
+        allRegionsAr: 'كل المحافظات', allRegionsEn: 'All Governorates',
+        regionLabelAr: 'المحافظة', regionLabelEn: 'Governorate',
+        regions: {
+          'القاهرة': ['مدينة نصر', 'المعادي', 'شبرا', 'مصر الجديدة', 'التجمع الخامس'],
+          'الجيزة': ['الدقي', 'أكتوبر', 'الوراق', 'الشيخ زايد', 'الهرم'],
+          'الإسكندرية': ['سموحة', 'سيدي بشر', 'العجمي', 'محطة الرمل'],
+          'الشرقية': ['العاشر من رمضان', 'الزقازيق', 'بلبيس', 'منيا القمح'],
+          'الدقهلية': ['المنصورة', 'طلخا', 'ميت غمر'],
+          'البحيرة': ['دمنهور', 'كفر الدوار', 'إيتاي البارود'],
+          'القليوبية': ['بنها', 'شبرا الخيمة', 'العبور'],
+          'الغربية': ['طنطا', 'المحلة الكبرى', 'زفتى'],
+          'المنوفية': ['شبين الكوم', 'السادات', 'أشمون'],
+          'كفر الشيخ': ['كفر الشيخ', 'دسوق', 'بلطيم'],
+          'دمياط': ['دمياط', 'دمياط الجديدة', 'رأس البر'],
+          'بورسعيد': ['بورسعيد', 'بورفؤاد'],
+          'الإسماعيلية': ['الإسماعيلية', 'فايد', 'القنطرة'],
+          'السويس': ['السويس', 'عتاقة', 'الجناين'],
+          'الفيوم': ['الفيوم', 'إطسا', 'سنورس'],
+          'بني سويف': ['بني سويف', 'الواسطى', 'ناصر'],
+          'المنيا': ['المنيا', 'ملوي', 'المنيا الجديدة'],
+          'أسيوط': ['أسيوط', 'ديروط', 'أبوتيج'],
+          'سوهاج': ['سوهاج', 'جرجا', 'أخميم'],
+          'قنا': ['قنا', 'نجع حمادي', 'قوص'],
+          'الأقصر': ['الأقصر', 'الكرنك', 'إسنا'],
+          'أسوان': ['أسوان', 'كوم أمبو', 'إدفو'],
+          'البحر الأحمر': ['الغردقة', 'سفاجا', 'مرسى علم'],
+          'الوادي الجديد': ['الخارجة', 'الداخلة', 'الفرافرة'],
+          'مطروح': ['مرسى مطروح', 'العلمين', 'سيوة'],
+          'شمال سيناء': ['العريش', 'الشيخ زويد', 'رفح'],
+          'جنوب سيناء': ['شرم الشيخ', 'دهب', 'طور سيناء'],
+        },
+        regionEn: {
+          'القاهرة': 'Cairo', 'الجيزة': 'Giza', 'الإسكندرية': 'Alexandria', 'الشرقية': 'Sharqia',
+          'الدقهلية': 'Dakahlia', 'البحيرة': 'Beheira', 'القليوبية': 'Qalyubia', 'الغربية': 'Gharbia',
+          'المنوفية': 'Monufia', 'كفر الشيخ': 'Kafr El Sheikh', 'دمياط': 'Damietta', 'بورسعيد': 'Port Said',
+          'الإسماعيلية': 'Ismailia', 'السويس': 'Suez', 'الفيوم': 'Fayoum', 'بني سويف': 'Beni Suef',
+          'المنيا': 'Minya', 'أسيوط': 'Assiut', 'سوهاج': 'Sohag', 'قنا': 'Qena', 'الأقصر': 'Luxor',
+          'أسوان': 'Aswan', 'البحر الأحمر': 'Red Sea', 'الوادي الجديد': 'New Valley', 'مطروح': 'Matrouh',
+          'شمال سيناء': 'North Sinai', 'جنوب سيناء': 'South Sinai',
+        },
+      },
+      SA: {
+        code: 'SA', currencyAr: 'ر.س', currencyShortAr: 'ر.س', currencyEn: 'SAR',
+        basicPlan: 3, proPlan: 5, adDaily: 7, adFirst: 3,
+        allRegionsAr: 'كل المناطق', allRegionsEn: 'All Regions',
+        regionLabelAr: 'المنطقة', regionLabelEn: 'Region',
+        regions: {
+          'الرياض': ['الرياض', 'الخرج', 'الدرعية', 'المجمعة'],
+          'مكة المكرمة': ['مكة', 'جدة', 'الطائف', 'رابغ'],
+          'المدينة المنورة': ['المدينة المنورة', 'ينبع', 'العلا'],
+          'المنطقة الشرقية': ['الدمام', 'الخبر', 'الظهران', 'الأحساء', 'الجبيل'],
+          'القصيم': ['بريدة', 'عنيزة', 'الرس'],
+          'عسير': ['أبها', 'خميس مشيط', 'بيشة'],
+          'تبوك': ['تبوك', 'ضباء', 'الوجه'],
+          'حائل': ['حائل', 'بقعاء'],
+          'الحدود الشمالية': ['عرعر', 'رفحاء'],
+          'جازان': ['جازان', 'صبيا', 'أبو عريش'],
+          'نجران': ['نجران', 'شرورة'],
+          'الباحة': ['الباحة', 'بلجرشي'],
+          'الجوف': ['سكاكا', 'دومة الجندل', 'القريات'],
+        },
+        regionEn: {
+          'الرياض': 'Riyadh', 'مكة المكرمة': 'Makkah', 'المدينة المنورة': 'Madinah',
+          'المنطقة الشرقية': 'Eastern Province', 'القصيم': 'Qassim', 'عسير': 'Asir',
+          'تبوك': 'Tabuk', 'حائل': 'Hail', 'الحدود الشمالية': 'Northern Borders',
+          'جازان': 'Jazan', 'نجران': 'Najran', 'الباحة': 'Al Bahah', 'الجوف': 'Jawf',
+        },
+      },
+      US: {
+        code: 'US', currencyAr: '$', currencyShortAr: '$', currencyEn: 'USD',
+        basicPlan: 1, proPlan: 3, adDaily: 5, adFirst: 1,
+        allRegionsAr: 'كل الولايات', allRegionsEn: 'All States',
+        regionLabelAr: 'الولاية', regionLabelEn: 'State',
+        regions: {
+          'California': ['Los Angeles', 'San Francisco', 'San Diego', 'San Jose'],
+          'Texas': ['Houston', 'Dallas', 'Austin', 'San Antonio'],
+          'New York': ['New York City', 'Buffalo', 'Rochester'],
+          'Florida': ['Miami', 'Orlando', 'Tampa', 'Jacksonville'],
+          'Illinois': ['Chicago', 'Aurora', 'Naperville'],
+          'Michigan': ['Dearborn', 'Detroit', 'Ann Arbor'],
+          'Washington': ['Seattle', 'Bellevue', 'Spokane'],
+          'Georgia': ['Atlanta', 'Savannah'],
+        },
+        regionEn: {},
+      },
+    };
+
+    const I18N = {
+      ar: {
+        langBtn: 'EN', brand: 'لُوت', subBrand: 'Loot', deliverTo: 'التسليم إلى',
+        searchPh: 'ابحث عن حساب ببجي، فري فاير، باونتي راش، روبلوكس...',
+        aiBtn: 'اسأل لُوت', sellBtn: '+ اعرض حسابك', adminBtn: 'دخول الأدمن 👑', cartBtn: 'السلة',
+        subHome: '🏠 الرئيسية', subAllCats: '🎮 كل الألعاب', subBounty: '🏴‍☠️ باونتي راش',
+        subBrawl: '⭐ براول ستارز', subFF: '🔥 فري فاير', subPUBG: '🔫 ببجي', subRoblox: '🧱 روبلوكس',
+        subOther: '🕹️ أخرى', subChats: '💬 المحادثات', subSell: '🏪 افتح متجرك', subSupport: '💬 خدمة العملاء',
+        heroBadge: 'سوق الجيمرز 100% 🎮', heroTitle: 'حسابك وشحنك بأمان .. وفي ثواني 🚀',
+        heroSubtitle: 'باونتي راش، براول ستارز، فري فاير، ببجي، روبلوكس وأكتر.',
+        heroBrowse: 'تصفح الألعاب', heroFree: '+ أول إعلان مجاني 🎁',
+        condLabel: 'نوع العرض:', condAll: 'الكل', condNew: 'حسابات 👤', condUsed: 'شحن وأيتمز 💎',
+        quickBounty: 'باونتي راش', quickBountySub: 'حسابات وجواهر', quickPubg: 'ببجي موبايل', quickPubgSub: 'حسابات وشدات UC',
+        quickStore: 'افتح متجرك', quickStoreSub: 'أول إعلان مجاني!', quickAds: 'اعلن عندنا',
+        latestProducts: 'أحدث عروض الألعاب 🎮', newProductsTitle: 'الحسابات المعروضة 👤', usedMarketTitle: 'الشحن والأيتمز 💎',
+        viewAll: 'عرض الكل ←',
+        emptyHomeTitle: 'لسه مفيش عروض ألعاب معروضة حالياً', emptyHomeNew: 'لسه مفيش حسابات معروضة حالياً', emptyHomeUsed: 'لسه مفيش عروض شحن أو أيتمز حالياً',
+        emptyHomeDesc: 'كن أول جيمر أو تاجر يعرض حسابه أو شحنه — <b>أول إعلان مجاني بالكامل (0) 🎁</b>',
+        emptyHomeAdd: 'أضف أول عرض مجاناً 🚀', catHeading: 'تصفية وبحث عروض الألعاب 🔎', resetFilters: 'مسح الفلاتر',
+        catEmptyTitle: 'لا توجد عروض مطابقة لبحثك', catEmptyDesc: 'جرب تغيير اللعبة أو النوع، أو أضف عرضك الآن مجاناً.',
+        backToProducts: 'رجوع للعروض', cartHeading: 'السلة وإتمام الطلب 🛒', cartEmptyTitle: 'سلتك فاضية حالياً',
+        cartEmptyDesc: 'تصفح عروض الألعاب والحسابات وأضف اللي محتاجه.', shopNow: 'تسوق الآن',
+        orderSummary: 'ملخص الطلب', subtotal: 'المجموع الفرعي:', delivery: 'رسوم الوساطة/التسليم:', total: 'الإجمالي:',
+        lblOrderName: 'اسم المشتري *', phOrderName: 'الاسم بالكامل', lblOrderPhone: 'رقم الموبايل / واتساب *',
+        lblOrderAddress: 'ID اللعبة أو تفاصيل التسليم *', phOrderAddress: 'مثال: ID حسابك للشحن أو طريقة الاستلام',
+        lblPayMethod: 'طريقة الدفع *', payCash: 'الدفع عند المقابلة / الاستلام', payWallet: 'محفظة إلكترونية / أورنج كاش',
+        confirmOrder: 'تأكيد الطلب الآن ✅', sellHeading: 'أضف عرضك في لُوت 🏪', sellSubtitle: 'حسابك أو عرضك يظهر فوراً للجيمرز بصورته جنب الاسم.',
+        freeBadge: '+ أول إعلان مجاني 🎁 (0)', freeBanner: 'أول إعلان لك مجاني بالكامل! اعرض حسابك أو شحنك الأول بـ 0 بدون أي اشتراك أو تحويل.',
+        lblPName: 'اسم الحساب / العرض *', phPName: 'مثال: حساب ببجي ميثيك فاشون أو 660 UC', lblPCat: 'اللعبة *', lblPCond: 'نوع العرض *',
+        mediaTitle: '📸 صور وفيديو الحساب / العرض (سكرين شوت واضح للسكنات أو اللفل)', lblPImgs: 'اختر صور العرض (يمكنك اختيار أكثر من صورة)',
+        lblPVidFile: 'فيديو استعراض الحساب (اختياري)', lblPVidUrl: 'أو رابط فيديو مباشر (اختياري)',
+        lblPPrice: 'السعر *', lblPOldPrice: 'قبل الخصم (اختياري)', lblPDelivery: 'رسوم التسليم *', lblPCity: 'المدينة *',
+        lblPMerchant: 'اسم البائع / المتجر *', phPMerchant: 'مثال: لُوت ستور', lblPPhone: 'رقم هاتف / واتساب البائع *',
+        lblPDesc: 'وصف الحساب / العرض *', phPDesc: 'اكتب تفاصيل الحساب: اللفل، السكنات، الشخصيات، الربط، وهل يوجد وسيط...',
+        submitFree: 'نشر أول إعلان مجاناً الآن 🎁', submitPaid: 'إرسال الإيصال ونشر العرض 🚀',
+        plansHeading: 'باقات اشتراك التجار والإعلانات 💎', plan1Title: 'متجر عادي',
+        plan1List: '<li>✅ حتى 20 عرض / حساب</li><li>✅ شات مباشر مع المشتري</li><li>✅ توثيق رقم الواتساب</li>',
+        plan2Tag: '⭐ الأكثر طلباً', plan2Title: 'متجر مميز',
+        plan2List: '<li>✅ عروض وحسابات غير محدودة</li><li>✅ أولوية الظهور في البحث</li><li>✅ إعلان بانر مجاني</li>',
+        plan3Title: 'إعلان مميز',
+        plan3List: '<li>📢 بانر في أول الصفحة</li><li>🎁 أول مرة إعلان بسعر مخفض</li><li>🚀 بيع حسابك أسرع</li>',
+        subNow: 'اشترك الآن', bookAd: 'احجز إعلان', accountHeading: 'حسابي ولوحة الأدمن 👑', accountSub: 'إدارة العروض، الطلبات، الشكاوى، وإيصالات التحويل',
+        logout: 'تسجيل خروج', adminNotice: 'الدخول متاح فقط للإيميل المصرح به للمدير: <b dir="ltr">*********@gmail.com</b>',
+        emailPh: 'البريد الإلكتروني', passPh: 'كلمة المرور', adminLoginBtn: 'دخول للوحة الأدمن 👑',
+        adminAiNotice: '👑 وضع الأدمن مفعّل — مساعد «اسأل لُوت» مفتوح لك بلا حدود (∞)', openAi: 'افتح الـ AI',
+        statProd: 'العروض', statOrd: 'الطلبات', statRec: 'إيصالات التحويل', statCmp: 'الشكاوى',
+        chatsHeading: 'المحادثات 💬', chatsSub: 'رسائل البائعين والعملاء المحفوظة', homeBtn: 'الرئيسية',
+        mobHome: 'الرئيسية', mobCats: 'الألعاب', mobCart: 'السلة', mobAcc: 'حسابي',
+        aiTitle: 'اسأل لُوت 🎮', aiRem: 'المتبقي اليوم', aiAdminRem: 'وضع الأدمن: مفتوح بلا حدود 👑',
+        aiWelcome: 'أهلاً يا بطل في <span class="text-purple-700">لُوت</span>! أنا مساعدك الجيمر والأنمي الذكي، جاهز أساعدك في أي لعبة أو عرض 🎮',
+        aiPh: 'اسأل عن أي لعبة أو حساب...', aiSend: 'إرسال', supportTitle: 'خدمة العملاء والشكاوى 💬',
+        supportDesc: 'اكتب شكوتك أو استفسارك وهتوصل فوراً للوحة تحكم الإدارة.', compNamePh: 'الاسم بالكامل', compPhonePh: 'رقم الموبايل 01xxxxxxxxx',
+        compSubjectPh: 'عنوان المشكلة', compMessagePh: 'اشرح المشكلة بالتفصيل...', supportSubmit: 'إرسال الشكوى للإدارة ✅',
+        supportSentToast: 'تم إرسال الشكوى للإدارة ✅', payModalTitle: 'تأكيد الدفع عبر المحفظة الإلكترونية 💳',
+        payPurposeLabel: 'الغرض من الدفع:', payInstructions: 'حوّل المبلغ على رقم المحفظة الإلكترونية / أورنج كاش <b class="text-priceRed select-all">01284844575</b>، ثم ارفع صورة الإيصال هنا.',
+        receiptSenderPh: 'اسمك أو اسم متجرك', paySubmit: 'إرسال الإيصال ✅', chatTitleDefault: 'شات مع البائع 💬',
+        callBtnLabel: 'اتصال', chatImgLabel: 'صورة', chatVidLabel: 'فيديو', chatAutoSaved: 'محفوظ تلقائياً',
+        chatInputPh: 'اكتب رسالتك...', chatSendBtn: 'ابعت', addToCart: 'أضف للسلة 🛒', topupTag: 'شحن 💎',
+        newLabel: 'حساب 👤', usedLabel: 'شحن وأيتمز 💎', inStock: '✅ متوفر الآن وجاهز للتسليم',
+        merchantLabel: '🏪 البائع:', placeLabel: '📍 المكان:', deliveryLabel2: '🚚 رسوم التسليم:', qtyLabel: 'الكمية:',
+        chatMerchant: 'كلم البائع 💬', callDirect: '📞 اتصال مباشر', productsCount: 'عرض متاح',
+      },
+      en: {
+        langBtn: 'عربي', brand: 'Loot', subBrand: 'لُوت', deliverTo: 'Deliver to',
+        searchPh: 'Search PUBG, Free Fire, Bounty Rush, Roblox...',
+        aiBtn: 'Ask Loot', sellBtn: '+ List Offer', adminBtn: 'Admin 👑', cartBtn: 'Cart',
+        subHome: '🏠 Home', subAllCats: '🎮 All Games', subBounty: '🏴‍☠️ Bounty Rush',
+        subBrawl: '⭐ Brawl Stars', subFF: '🔥 Free Fire', subPUBG: '🔫 PUBG Mobile', subRoblox: '🧱 Roblox',
+        subOther: '🕹️ Other', subChats: '💬 Chats', subSell: '🏪 Open Store', subSupport: '💬 Support',
+        heroBadge: '100% Gamers Market 🎮', heroTitle: 'Accounts & Top-ups Safely .. In Seconds 🚀',
+        heroSubtitle: 'Bounty Rush, Brawl Stars, Free Fire, PUBG, Roblox & more.',
+        heroBrowse: 'Browse Games', heroFree: '+ First Listing Free 🎁',
+        condLabel: 'Offer Type:', condAll: 'All', condNew: 'Accounts 👤', condUsed: 'Top-ups & Items 💎',
+        quickBounty: 'Bounty Rush', quickBountySub: 'Accounts & Gems', quickPubg: 'PUBG Mobile', quickPubgSub: 'Accounts & UC',
+        quickStore: 'Open Store', quickStoreSub: 'First listing free!', quickAds: 'Advertise',
+        latestProducts: 'Latest Game Offers 🎮', newProductsTitle: 'Accounts Listed 👤', usedMarketTitle: 'Top-ups & Items 💎',
+        viewAll: 'View All →',
+        emptyHomeTitle: 'No game offers listed yet', emptyHomeNew: 'No accounts listed yet', emptyHomeUsed: 'No top-ups or items listed yet',
+        emptyHomeDesc: 'Be the first gamer or seller — <b>First listing is 100% FREE (0) 🎁</b>',
+        emptyHomeAdd: 'Add First Offer Free 🚀', catHeading: 'Filter & Search Game Offers 🔎', resetFilters: 'Reset Filters',
+        catEmptyTitle: 'No matching offers found', catEmptyDesc: 'Try changing the game or type, or list your offer for free.',
+        backToProducts: 'Back to Offers', cartHeading: 'Cart & Checkout 🛒', cartEmptyTitle: 'Your cart is empty',
+        cartEmptyDesc: 'Browse accounts and top-ups and add what you need.', shopNow: 'Shop Now',
+        orderSummary: 'Order Summary', subtotal: 'Subtotal:', delivery: 'Delivery/Escrow Fee:', total: 'Total:',
+        lblOrderName: 'Buyer Name *', phOrderName: 'Full Name', lblOrderPhone: 'Mobile / WhatsApp *',
+        lblOrderAddress: 'Game ID or Delivery Details *', phOrderAddress: 'e.g. Your Game ID for top-up or meetup details',
+        lblPayMethod: 'Payment Method *', payCash: 'Pay on Meetup / Delivery', payWallet: 'E-Wallet / Orange Cash',
+        confirmOrder: 'Confirm Order Now ✅', sellHeading: 'Add Your Offer on Loot 🏪', sellSubtitle: 'Your account or offer appears immediately to gamers.',
+        freeBadge: '+ First Listing Free 🎁 (0)', freeBanner: 'Your first listing is completely FREE! Post your first account or top-up for 0.',
+        lblPName: 'Account / Offer Title *', phPName: 'e.g. PUBG Mythic Fashion Account or 660 UC', lblPCat: 'Game *', lblPCond: 'Offer Type *',
+        mediaTitle: '📸 Account Photos & Video (Clear screenshots of skins/level)', lblPImgs: 'Choose Offer Photos (Multiple allowed)',
+        lblPVidFile: 'Account Showcase Video (Optional)', lblPVidUrl: 'Or Direct Video URL (Optional)',
+        lblPPrice: 'Price *', lblPOldPrice: 'Old Price (Optional)', lblPDelivery: 'Delivery Fee *', lblPCity: 'City *',
+        lblPMerchant: 'Seller / Store Name *', phPMerchant: 'e.g. Loot Store', lblPPhone: 'Seller Phone / WhatsApp *',
+        lblPDesc: 'Offer Description *', phPDesc: 'Include level, skins, characters, linked accounts, etc...',
+        submitFree: 'Publish First Listing Free 🎁', submitPaid: 'Submit Receipt & Publish 🚀',
+        plansHeading: 'Seller Plans & Ads 💎', plan1Title: 'Basic Store',
+        plan1List: '<li>✅ Up to 20 listings</li><li>✅ Direct chat with buyers</li><li>✅ Verified WhatsApp</li>',
+        plan2Tag: '⭐ Most Popular', plan2Title: 'Pro Store',
+        plan2List: '<li>✅ Unlimited listings</li><li>✅ Search priority</li><li>✅ Free banner ad</li>',
+        plan3Title: 'Featured Ad',
+        plan3List: '<li>📢 Top banner ad</li><li>🎁 First ad discounted</li><li>🚀 Sell accounts faster</li>',
+        subNow: 'Subscribe Now', bookAd: 'Book Ad', accountHeading: 'My Account & Admin 👑', accountSub: 'Manage offers, orders, complaints, and payment receipts',
+        logout: 'Logout', adminNotice: 'Access restricted to authorized admin email: <b dir="ltr">*********@gmail.com</b>',
+        emailPh: 'Email Address', passPh: 'Password', adminLoginBtn: 'Login to Admin 👑',
+        adminAiNotice: '👑 Admin mode active — Ask Loot AI is unlimited (∞)', openAi: 'Open AI',
+        statProd: 'Offers', statOrd: 'Orders', statRec: 'Receipts', statCmp: 'Complaints',
+        chatsHeading: 'Chats 💬', chatsSub: 'Saved seller & buyer conversations', homeBtn: 'Home',
+        mobHome: 'Home', mobCats: 'Games', mobCart: 'Cart', mobAcc: 'Account',
+        aiTitle: 'Ask Loot 🎮', aiRem: 'Remaining today', aiAdminRem: 'Admin mode: Unlimited 👑',
+        aiWelcome: 'Welcome hero to <span class="text-purple-700">Loot</span>! I am your anime gamer AI assistant ready to help 🎮',
+        aiPh: 'Ask about any game or account...', aiSend: 'Send', supportTitle: 'Customer Support & Complaints 💬',
+        supportDesc: 'Write your complaint or inquiry and it will be sent directly to the admin dashboard.', compNamePh: 'Full Name', compPhonePh: 'Mobile number 01xxxxxxxxx',
+        compSubjectPh: 'Issue title', compMessagePh: 'Describe the issue in detail...', supportSubmit: 'Send Complaint to Admin ✅',
+        supportSentToast: 'Complaint sent to admin ✅', payModalTitle: 'Confirm E-Wallet Payment 💳',
+        payPurposeLabel: 'Payment purpose:', payInstructions: 'Transfer the amount to E-Wallet / Orange Cash <b class="text-priceRed select-all">01284844575</b>, then upload the receipt image here.',
+        receiptSenderPh: 'Your name or store name', paySubmit: 'Submit Receipt ✅', chatTitleDefault: 'Chat with Seller 💬',
+        callBtnLabel: 'Call', chatImgLabel: 'Photo', chatVidLabel: 'Video', chatAutoSaved: 'Auto-saved',
+        chatInputPh: 'Write your message...', chatSendBtn: 'Send', addToCart: 'Add to Cart 🛒', topupTag: 'Top-up 💎',
+        newLabel: 'Account 👤', usedLabel: 'Top-up & Items 💎', inStock: '✅ Available now & ready for delivery',
+        merchantLabel: '🏪 Seller:', placeLabel: '📍 Location:', deliveryLabel2: '🚚 Delivery Fee:', qtyLabel: 'Qty:',
+        chatMerchant: 'Chat Seller 💬', callDirect: '📞 Direct Call', productsCount: 'offers available',
+      }
+    };
+
+    const DEFAULT_IMG = 'https://placehold.co/600x450/0f172a/ff9900?text=Loot+Gaming';
+    const SEED_PRODUCTS = [
+      {
+        id: 'SEED-1', name: 'حساب ببجي لفل 72 — ميثيك فاشون + M4 ثلجي', category: 'ببجي', condition: 'حساب',
+        price: 1450, oldPrice: 1800, delivery: 0, country: 'EG', gov: 'القاهرة', city: 'مدينة نصر',
+        merchant: 'كابتن لُوت', phone: '01284844575', desc: 'ربط نظيف تويتر + إيميل، سكنات أسلحة متعددة وشخصيات ماكس.',
+        img: 'https://placehold.co/600x450/1e1b4b/ff9900?text=PUBG+Account',
+        imgs: ['https://placehold.co/600x450/1e1b4b/ff9900?text=PUBG+Account'], video: '', videoUrl: '', status: 'approved',
+      },
+      {
+        id: 'SEED-2', name: 'شحن 660 UC ببجي موبايل — فوري بالـ ID', category: 'ببجي', condition: 'شحن',
+        price: 380, oldPrice: null, delivery: 0, country: 'EG', gov: 'الجيزة', city: 'الدقي',
+        merchant: 'ستور الشحن السريع', phone: '01284844575', desc: 'شحن رسمي ومضمون خلال دقائق بمجرد كتابة الـ ID.',
+        img: 'https://placehold.co/600x450/0f172a/ffd814?text=660+UC',
+        imgs: ['https://placehold.co/600x450/0f172a/ffd814?text=660+UC'], video: '', videoUrl: '', status: 'approved',
+      },
+      {
+        id: 'SEED-3', name: 'حساب باونتي راش — 4 شخصيات EX ماكس', category: 'باونتي راش', condition: 'حساب',
+        price: 920, oldPrice: 1100, delivery: 0, country: 'EG', gov: 'الإسكندرية', city: 'سموحة',
+        merchant: 'جراند لاين', phone: '01284844575', desc: 'ميداليات جاهزة للـ SS+ وتسليم آمن.',
+        img: 'https://placehold.co/600x450/312e81/ff9900?text=Bounty+Rush',
+        imgs: ['https://placehold.co/600x450/312e81/ff9900?text=Bounty+Rush'], video: '', videoUrl: '', status: 'approved',
+      },
+    ];
+
+    const AI_DAILY_LIMIT = 5;
+    const AI_RESET_MS = 24 * 60 * 60 * 1000;
+
+    const KEYS = {
+      products: 'loot_products_v1', cart: 'loot_cart_v1', orders: 'loot_orders_v1',
+      receipts: 'loot_receipts_v1', complaints: 'loot_complaints_v1', merchantPostedCount: 'loot_merchant_posted_count_v1',
+      conversations: 'loot_conversations_v2', aiQuota: 'loot_ai_quota_v1', lang: 'loot_lang_v1',
+      country: 'loot_country_v1', planStatus: 'loot_plan_status_v1',
+    };
+
+    function loadJSON(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+    }
+    function saveJSON(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { console.warn('Storage error', e); }
+    }
+
+    let currentLang = loadJSON(KEYS.lang, 'ar') === 'en' ? 'en' : 'ar';
+    let currentCountry = ['EG', 'SA', 'US'].includes(loadJSON(KEYS.country, 'EG')) ? loadJSON(KEYS.country, 'EG') : 'EG';
+    let products = loadJSON(KEYS.products, null);
+    if (!Array.isArray(products)) { products = [...SEED_PRODUCTS]; saveJSON(KEYS.products, products); }
+    let cart = loadJSON(KEYS.cart, []);
+    let orders = loadJSON(KEYS.orders, []);
+    let receipts = loadJSON(KEYS.receipts, []);
+    let complaints = loadJSON(KEYS.complaints, []);
+    let conversations = loadJSON(KEYS.conversations, {});
+    let merchantPostedCount = Number(loadJSON(KEYS.merchantPostedCount, 0)) || 0;
+
+    let homeConditionFilter = 'الكل';
+    let lastListView = 'home';
+    let isAdminLoggedIn = false;
+    let uploadedProductImgs = [];
+    let uploadedProductVideo = '';
+    let uploadedPlanReceiptImg = '';
+    let uploadedReceiptImg = '';
+    let currentPayPurpose = '';
+    let activeChatKey = '';
+    let toastTimer = null;
+    let chatCloudListenerAttached = false;
+    let planState = loadJSON(KEYS.planStatus, {
+      status: 'none', planName: '', activatedAt: 0, expiresAt: 0,
+      rejectDate: '', rejectCountToday: 0, bannedUntil: 0,
+    });
+    const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+    const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+
+    const getCountryCfg = () => COUNTRY_CONFIG[currentCountry] || COUNTRY_CONFIG.EG;
+    const getCurrencyText = (short = false) => (currentLang === 'en' ? getCountryCfg().currencyEn : (short ? getCountryCfg().currencyShortAr : getCountryCfg().currencyAr));
+    const getTodayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+    const savePlanState = () => saveJSON(KEYS.planStatus, planState);
+    const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key;
+    const dispCat = (cat) => currentLang === 'en' ? (CAT_EN[cat] || cat) : cat;
+    const dispRegion = (reg) => reg === 'الكل' ? (currentLang === 'en' ? getCountryCfg().allRegionsEn : getCountryCfg().allRegionsAr) : (currentLang === 'en' ? (getCountryCfg().regionEn[reg] || reg) : reg);
+    const escapeAttr = (str) => String(str || '').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+
+    function attachLootChatCloud() {
+      if (chatCloudListenerAttached || !window.lootChatCloud?.enabled) return;
+      chatCloudListenerAttached = true;
+      window.lootChatCloud.listenConversations((items) => {
+        const map = { ...conversations };
+        items.forEach((c) => {
+          const k = c.key || c.id;
+          if (!k) return;
+          const prev = map[k] || {};
+          map[k] = { ...prev, ...c, key: k, messages: prev.messages || c.messages || [] };
+        });
+        conversations = map;
+        saveJSON(KEYS.conversations, conversations);
+        if (document.getElementById('view-chats')?.classList.contains('active')) renderChatsListView();
+      });
+    }
+
+    window.addEventListener('loot-chat-ready', attachLootChatCloud);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('countrySwitcher').value = currentCountry;
+      applyLanguageUI();
+      updateCartBadges();
+      renderHomeView();
+      renderCategoriesView();
+      updateAiQuotaUI();
+      attachLootChatCloud();
+    });
+
+    function checkPlanPurchaseAllowed() {
+      const now = Date.now();
+      if (planState.bannedUntil && now < planState.bannedUntil) {
+        const hrs = Math.max(1, Math.ceil((planState.bannedUntil - now) / (60 * 60 * 1000)));
+        showToast(currentLang === 'en' ? `⛔ Banned for 2 days. Remaining: ${hrs}h` : `⛔ أنت محظور من شراء الباقات لمدة يومين. المتبقي: ${hrs} ساعة`, '⛔');
+        return false;
+      }
+      if (planState.status === 'pending') {
+        showToast(currentLang === 'en' ? '⏳ Your first plan is still pending review!' : '⏳ الباقة الأولى قيد الانتظار والمراجعة حالياً.', '⏳');
+        return false;
+      }
+      if (planState.status === 'active' && planState.expiresAt && now < planState.expiresAt) {
+        const days = Math.max(1, Math.ceil((planState.expiresAt - now) / (24 * 60 * 60 * 1000)));
+        showToast(currentLang === 'en' ? `✅ Plan active for ${days} day(s).` : `✅ باقتك مفعّلة حالياً (المتبقي: ${days} يوم).`, '✅');
+        return false;
+      }
+      return true;
+    }
+
+    function switchCountry(code) {
+      if (!COUNTRY_CONFIG[code]) return;
+      currentCountry = code;
+      saveJSON(KEYS.country, code);
+      applyLanguageUI();
+      renderHomeView();
+      renderCategoriesView();
+      if (document.getElementById('view-cart').classList.contains('active')) renderCartView();
+      if (document.getElementById('view-account').classList.contains('active') && isAdminLoggedIn) renderAdminDashboard();
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'ar' ? 'en' : 'ar';
+      saveJSON(KEYS.lang, currentLang);
+      applyLanguageUI();
+      renderHomeView();
+      renderCategoriesView();
+      if (document.getElementById('view-cart').classList.contains('active')) renderCartView();
+      if (document.getElementById('view-chats').classList.contains('active')) renderChatsListView();
+      if (document.getElementById('view-account').classList.contains('active') && isAdminLoggedIn) renderAdminDashboard();
+    }
+
+    function applyLanguageUI() {
+      const isEn = currentLang === 'en';
+      const cfg = getCountryCfg();
+      const cur = getCurrencyText(false);
+      const curShort = getCurrencyText(true);
+      const perMonth = isEn ? '/ mo' : '/ شهر';
+      const perDay = isEn ? '/ day' : '/ يوم';
+
+      document.documentElement.lang = isEn ? 'en' : 'ar';
+      document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+      document.title = isEn ? 'Loot | Gaming Marketplace' : 'لُوت | Loot';
+      document.getElementById('langToggleBtn').textContent = t('langBtn');
+      document.getElementById('pinnedLangEdgeBtn').textContent = t('langBtn');
+      document.getElementById('brandLogoText').textContent = t('brand');
+      document.getElementById('brandSubLogo').textContent = t('subBrand');
+      document.getElementById('headerDeliverToLabel').textContent = t('deliverTo');
+      document.getElementById('globalSearchInput').placeholder = t('searchPh');
+      document.getElementById('desktopAiBtnText').textContent = t('aiBtn');
+      document.getElementById('desktopSellBtnText').textContent = t('sellBtn');
+      document.getElementById('desktopAdminBtnText').textContent = t('adminBtn');
+      document.getElementById('desktopCartBtnText').textContent = t('cartBtn');
+
+      ['subnavHome','subnavAllCats','subnavBounty','subnavBrawl','subnavFF','subnavPUBG','subnavRoblox','subnavOther','subnavChats','subnavSell','subnavSupport'].forEach((id, idx) => {
+        const keys = ['subHome','subAllCats','subBounty','subBrawl','subFF','subPUBG','subRoblox','subOther','subChats','subSell','subSupport'];
+        document.getElementById(id).textContent = t(keys[idx]);
+      });
+      document.getElementById('subnavAdmin').textContent = t('adminBtn');
+
+      document.getElementById('heroBadge').textContent = t('heroBadge');
+      document.getElementById('heroTitle').textContent = t('heroTitle');
+      document.getElementById('heroSubtitle').textContent = t('heroSubtitle');
+      document.getElementById('heroBrowseBtn').textContent = t('heroBrowse');
+      document.getElementById('heroFreeProductBtn').textContent = t('heroFree');
+      document.getElementById('homeCondLabel').textContent = t('condLabel');
+      document.getElementById('condBtnAll').textContent = t('condAll');
+      document.getElementById('condBtnNew').textContent = t('condNew');
+      document.getElementById('condBtnUsed').textContent = t('condUsed');
+      document.getElementById('quickBountyTitle').textContent = t('quickBounty');
+      document.getElementById('quickBountySub').textContent = t('quickBountySub');
+      document.getElementById('quickPubgTitle').textContent = t('quickPubg');
+      document.getElementById('quickPubgSub').textContent = t('quickPubgSub');
+      document.getElementById('quickStoreTitle').textContent = t('quickStore');
+      document.getElementById('quickStoreSub').textContent = t('quickStoreSub');
+      document.getElementById('quickAdsTitle').textContent = t('quickAds');
+      document.getElementById('quickAdsSub').textContent = isEn ? `From ${cfg.adFirst} ${cur} ${perDay}` : `من ${cfg.adFirst} ${curShort} ${perDay}`;
+      document.getElementById('viewAllLink').textContent = t('viewAll');
+      document.getElementById('homeEmptyDesc').innerHTML = t('emptyHomeDesc');
+      document.getElementById('homeEmptyAddBtn').textContent = t('emptyHomeAdd');
+      document.getElementById('resetFiltersBtn').textContent = t('resetFilters');
+      document.getElementById('catEmptyTitle').textContent = t('catEmptyTitle');
+      document.getElementById('catEmptyDesc').textContent = t('catEmptyDesc');
+      document.getElementById('catEmptyAddBtn').textContent = t('heroFree');
+      document.getElementById('backToProductsLabel').textContent = t('backToProducts');
+      document.getElementById('cartHeading').textContent = t('cartHeading');
+      document.getElementById('cartEmptyTitle').textContent = t('cartEmptyTitle');
+      document.getElementById('cartEmptyDesc').textContent = t('cartEmptyDesc');
+      document.getElementById('cartShopNowBtn').textContent = t('shopNow');
+      document.getElementById('orderSummaryTitle').textContent = t('orderSummary');
+      document.getElementById('subtotalLabel').textContent = t('subtotal');
+      document.getElementById('deliveryLabel').textContent = t('delivery');
+      document.getElementById('totalLabel').textContent = t('total');
+      document.getElementById('lblOrderName').textContent = t('lblOrderName');
+      document.getElementById('orderName').placeholder = t('phOrderName');
+      document.getElementById('lblOrderPhone').textContent = t('lblOrderPhone');
+      document.getElementById('lblOrderAddress').textContent = t('lblOrderAddress');
+      document.getElementById('orderAddress').placeholder = t('phOrderAddress');
+      document.getElementById('lblPayMethod').textContent = t('lblPayMethod');
+      document.getElementById('payCashLabel').textContent = t('payCash');
+      document.getElementById('payWalletLabel').textContent = t('payWallet');
+      document.getElementById('confirmOrderBtn').textContent = t('confirmOrder');
+      document.getElementById('sellHeading').textContent = t('sellHeading');
+      document.getElementById('sellSubtitle').textContent = t('sellSubtitle');
+      document.getElementById('freeProductBadge').textContent = t('freeBadge');
+      document.getElementById('freeBannerText').textContent = t('freeBanner');
+      document.getElementById('lblPName').textContent = t('lblPName');
+      document.getElementById('pName').placeholder = t('phPName');
+      document.getElementById('lblPCat').textContent = t('lblPCat');
+      document.getElementById('lblPCond').textContent = t('lblPCond');
+      document.getElementById('mediaBoxTitle').textContent = t('mediaTitle');
+      document.getElementById('lblPImgs').textContent = t('lblPImgs');
+      document.getElementById('lblPVidFile').textContent = t('lblPVidFile');
+      document.getElementById('lblPVidUrl').textContent = t('lblPVidUrl');
+      document.getElementById('lblPPrice').textContent = `${t('lblPPrice').replace(' *', '')} (${cur}) *`;
+      document.getElementById('lblPOldPrice').textContent = t('lblPOldPrice');
+      document.getElementById('lblPDelivery').textContent = `${t('lblPDelivery').replace(' *', '')} (${cur}) *`;
+      document.getElementById('lblPGov').textContent = `${isEn ? cfg.regionLabelEn : cfg.regionLabelAr} *`;
+      document.getElementById('lblPCity').textContent = t('lblPCity');
+      document.getElementById('lblPMerchant').textContent = t('lblPMerchant');
+      document.getElementById('pMerchant').placeholder = t('phPMerchant');
+      document.getElementById('lblPPhone').textContent = t('lblPPhone');
+      document.getElementById('lblPDesc').textContent = t('lblPDesc');
+      document.getElementById('pDesc').placeholder = t('phPDesc');
+      document.getElementById('planOptBasic').textContent = isEn ? `Basic (${cfg.basicPlan} ${cur} ${perMonth})` : `عادي (${cfg.basicPlan} ${curShort} ${perMonth})`;
+      document.getElementById('planOptPro').textContent = isEn ? `Pro (${cfg.proPlan} ${cur} ${perMonth})` : `مميز (${cfg.proPlan} ${curShort} ${perMonth})`;
+      document.getElementById('plansHeading').textContent = t('plansHeading');
+      document.getElementById('plan1Title').textContent = t('plan1Title');
+      document.getElementById('plan1Price').textContent = `${cfg.basicPlan} ${curShort} ${perMonth}`;
+      document.getElementById('plan1List').innerHTML = t('plan1List');
+      document.getElementById('plan2Tag').textContent = t('plan2Tag');
+      document.getElementById('plan2Title').textContent = t('plan2Title');
+      document.getElementById('plan2Price').textContent = `${cfg.proPlan} ${curShort} ${perMonth}`;
+      document.getElementById('plan2List').innerHTML = t('plan2List');
+      document.getElementById('plan3Title').textContent = t('plan3Title');
+      document.getElementById('plan3Price').textContent = `${cfg.adDaily} ${curShort} ${perDay}`;
+      document.getElementById('plan3List').innerHTML = isEn ? `<li>📢 Top banner: ${cfg.adDaily} ${cur} ${perDay}</li><li>🎁 First ad: ${cfg.adFirst} ${cur} only</li><li>🚀 Sell accounts faster</li>` : `<li>📢 بانر في أول الصفحة: ${cfg.adDaily} ${curShort} ${perDay}</li><li>🎁 أول مرة إعلان: ${cfg.adFirst} ${curShort} فقط</li><li>🚀 بيع حسابك أسرع</li>`;
+      document.querySelectorAll('.plan-sub-btn').forEach(b => b.textContent = t('subNow'));
+      document.getElementById('plan3Btn').textContent = t('bookAd');
+      document.getElementById('accountHeading').textContent = t('accountHeading');
+      document.getElementById('accountSub').textContent = t('accountSub');
+      document.getElementById('adminLogoutBtn').textContent = t('logout');
+      document.getElementById('adminNoticeBox').innerHTML = t('adminNotice');
+      document.getElementById('modalAdminNotice').innerHTML = t('adminNotice');
+      document.getElementById('adminEmail').placeholder = t('emailPh');
+      document.getElementById('modalAdminEmail').placeholder = t('emailPh');
+      document.getElementById('adminPassword').placeholder = t('passPh');
+      document.getElementById('modalAdminPassword').placeholder = t('passPh');
+      document.getElementById('adminLoginBtn').textContent = t('adminLoginBtn');
+      document.getElementById('modalAdminBtn').textContent = t('adminLoginBtn');
+      document.getElementById('modalAdminTitle').textContent = t('adminBtn');
+      document.getElementById('adminAiUnlimitedNotice').textContent = t('adminAiNotice');
+      document.getElementById('adminOpenAiBtn').textContent = t('openAi');
+      document.getElementById('statProdLabel').textContent = t('statProd');
+      document.getElementById('statOrdLabel').textContent = t('statOrd');
+      document.getElementById('statRecLabel').textContent = t('statRec');
+      document.getElementById('statCmpLabel').textContent = t('statCmp');
+      document.getElementById('chatsHeading').textContent = t('chatsHeading');
+      document.getElementById('chatsSub').textContent = t('chatsSub');
+      document.getElementById('chatsHomeBtn').textContent = t('homeBtn');
+      document.getElementById('mobNavHome').textContent = t('mobHome');
+      document.getElementById('mobNavCats').textContent = t('mobCats');
+      document.getElementById('mobNavCart').textContent = t('mobCart');
+      document.getElementById('mobNavAccount').textContent = t('mobAcc');
+      document.getElementById('aiModalTitle').textContent = t('aiTitle');
+      document.getElementById('aiWelcomeText').innerHTML = t('aiWelcome');
+      document.getElementById('aiInput').placeholder = t('aiPh');
+      document.getElementById('aiSendBtn').textContent = t('aiSend');
+      document.getElementById('supportModalTitle').textContent = t('supportTitle');
+      document.getElementById('supportModalDesc').textContent = t('supportDesc');
+      document.getElementById('compName').placeholder = t('compNamePh');
+      document.getElementById('compPhone').placeholder = t('compPhonePh');
+      document.getElementById('compSubject').placeholder = t('compSubjectPh');
+      document.getElementById('compMessage').placeholder = t('compMessagePh');
+      document.getElementById('supportSubmitBtn').textContent = t('supportSubmit');
+      document.getElementById('payModalTitle').textContent = t('payModalTitle');
+      document.getElementById('payPurposeLabel').textContent = t('payPurposeLabel');
+      document.getElementById('payInstructions').innerHTML = t('payInstructions');
+      document.getElementById('receiptSender').placeholder = t('receiptSenderPh');
+      document.getElementById('paySubmitBtn').textContent = t('paySubmit');
+      document.getElementById('callBtnLabel').textContent = t('callBtnLabel');
+      document.getElementById('chatImgLabel').textContent = t('chatImgLabel');
+      document.getElementById('chatVidLabel').textContent = t('chatVidLabel');
+      document.getElementById('chatAutoSavedLabel').textContent = t('chatAutoSaved');
+      document.getElementById('chatInput').placeholder = t('chatInputPh');
+      document.getElementById('chatSendBtn').textContent = t('chatSendBtn');
+      if (!activeChatKey) document.getElementById('chatTitle').textContent = t('chatTitleDefault');
+
+      initDropdowns();
+      renderHomeCategoryChips();
+      onSellerGovChange();
+      updateSellPlanUI();
+      updateAiQuotaUI();
+    }
+
+    function initDropdowns() {
+      const cfg = getCountryCfg();
+      const regionKeys = Object.keys(cfg.regions);
+      const prevFilterCat = document.getElementById('filterCategory').value || 'الكل';
+      const prevFilterCond = document.getElementById('filterCondition').value || 'الكل';
+      const prevFilterGov = regionKeys.includes(document.getElementById('filterGov').value) ? document.getElementById('filterGov').value : 'الكل';
+      const prevPCat = document.getElementById('pCategory').value || 'باونتي راش';
+      const prevPCond = document.getElementById('pCondition').value || 'حساب';
+      const prevPGov = regionKeys.includes(document.getElementById('pGov').value) ? document.getElementById('pGov').value : regionKeys[0];
+
+      document.getElementById('filterCategory').innerHTML = CATEGORIES.map(c => `<option value="${c}">${dispCat(c)}</option>`).join('');
+      document.getElementById('filterCategory').value = prevFilterCat;
+      document.getElementById('filterCondition').innerHTML = currentLang === 'en' ? `<option value="الكل">All Types (Accounts & Top-ups)</option><option value="حساب">Accounts Only 👤</option><option value="شحن">Top-ups & Items Only 💎</option>` : `<option value="الكل">كل الأنواع (حسابات وشحن)</option><option value="حساب">حسابات فقط 👤</option><option value="شحن">شحن وأيتمز فقط 💎</option>`;
+      document.getElementById('filterCondition').value = prevFilterCond;
+      document.getElementById('filterGov').innerHTML = ['الكل', ...regionKeys].map(g => `<option value="${g}">${dispRegion(g)}</option>`).join('');
+      document.getElementById('filterGov').value = prevFilterGov;
+      document.getElementById('pCategory').innerHTML = CATEGORIES.filter(c => c !== 'الكل').map(c => `<option value="${c}">${dispCat(c)}</option>`).join('');
+      document.getElementById('pCategory').value = prevPCat;
+      document.getElementById('pCondition').innerHTML = `<option value="حساب">${t('condNew')}</option><option value="شحن">${t('condUsed')}</option>`;
+      document.getElementById('pCondition').value = prevPCond;
+      document.getElementById('pGov').innerHTML = regionKeys.map(g => `<option value="${g}">${dispRegion(g)}</option>`).join('');
+      document.getElementById('pGov').value = prevPGov;
+      document.getElementById('headerLocationLabel').textContent = prevFilterGov === 'الكل' ? dispRegion('الكل') : dispRegion(prevFilterGov);
+    }
+
+    function showToast(text, icon = '✅') {
+      document.getElementById('toastText').textContent = text;
+      document.getElementById('toastIcon').textContent = icon;
+      const el = document.getElementById('toast');
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function closeModals() {
+      ['modalBackdrop', 'aiAssistantModal', 'adminModal', 'supportModal', 'paymentModal', 'chatModal'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+    }
+
+    function switchView(viewName) {
+      closeModals();
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById('view-' + viewName)?.classList.add('active');
+      document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.classList.toggle('text-navy', active);
+        btn.classList.toggle('text-gray-500', !active);
+      });
+      if (viewName === 'home') { lastListView = 'home'; renderHomeView(); }
+      if (viewName === 'categories') { lastListView = 'categories'; renderCategoriesView(); }
+      if (viewName === 'chats') renderChatsListView();
+      if (viewName === 'sell') updateSellPlanUI();
+      if (viewName === 'cart') renderCartView();
+      if (viewName === 'account' && isAdminLoggedIn) renderAdminDashboard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goBackFromProduct() { switchView(lastListView || 'home'); }
+
+    function renderHomeCategoryChips() {
+      const icons = { 'الكل': '🎮', 'باونتي راش': '🏴‍☠️', 'براول ستارز': '⭐', 'فري فاير': '🔥', 'ببجي': '🔫', 'روبلوكس': '🧱', 'أخرى': '🕹️' };
+      document.getElementById('homeCategoryChips').innerHTML = CATEGORIES.map(cat => `<button type="button" onclick="openCategoryFilter('${cat}')" class="bg-white hover:border-purple-500 border border-gray-200 px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold text-navy whitespace-nowrap shadow-sm transition shrink-0">${icons[cat] || '🎮'} ${dispCat(cat)}</button>`).join('');
+    }
+
+    function openCategoryFilter(cat) { document.getElementById('filterCategory').value = cat; document.getElementById('filterCondition').value = 'الكل'; switchView('categories'); }
+    function handleGlobalSearch() { if (document.getElementById('view-categories').classList.contains('active')) renderCategoriesView(); }
+    function setHomeConditionFilter(cond) { homeConditionFilter = cond; renderHomeView(); }
+
+    function renderHomeView() {
+      const grid = document.getElementById('homeProductsGrid');
+      const empty = document.getElementById('homeEmptyState');
+      document.getElementById('homeProductsTitle').textContent = homeConditionFilter === 'الكل' ? t('latestProducts') : homeConditionFilter === 'حساب' ? t('newProductsTitle') : t('usedMarketTitle');
+      const approvedProducts = products.filter(p => !p.status || p.status === 'approved');
+      const filtered = homeConditionFilter === 'الكل' ? approvedProducts : approvedProducts.filter(p => (p.condition || 'حساب') === homeConditionFilter);
+      if (filtered.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.slice(0, 12).map(p => productCardHTML(p)).join('');
+    }
+
+    function onFilterGovChange() {
+      const cfg = getCountryCfg();
+      const gov = document.getElementById('filterGov').value;
+      const citySel = document.getElementById('filterCity');
+      citySel.innerHTML = `<option value="الكل">${currentLang === 'en' ? 'All Cities' : 'كل المدن'}</option>`;
+      if (gov !== 'الكل' && cfg.regions[gov]) cfg.regions[gov].forEach(city => { citySel.innerHTML += `<option value="${city}">${city}</option>`; });
+      document.getElementById('headerLocationLabel').textContent = gov === 'الكل' ? dispRegion('الكل') : dispRegion(gov);
+      renderCategoriesView();
+    }
+
+    function resetFilters() { document.getElementById('globalSearchInput').value = ''; document.getElementById('filterCategory').value = 'الكل'; document.getElementById('filterCondition').value = 'الكل'; document.getElementById('filterGov').value = 'الكل'; onFilterGovChange(); }
+
+    function renderCategoriesView() {
+      const q = document.getElementById('globalSearchInput').value.trim().toLowerCase();
+      const cat = document.getElementById('filterCategory').value;
+      const cond = document.getElementById('filterCondition').value;
+      const gov = document.getElementById('filterGov').value;
+      const city = document.getElementById('filterCity').value;
+      const filtered = products.filter(p => {
+        if (p.status && p.status !== 'approved') return false;
+        if (cat !== 'الكل' && p.category !== cat) return false;
+        if (cond !== 'الكل' && (p.condition || 'حساب') !== cond) return false;
+        if (gov !== 'الكل' && p.gov !== gov) return false;
+        if (city !== 'الكل' && p.city !== city) return false;
+        if (q && !(p.name.toLowerCase().includes(q) || (p.desc || '').toLowerCase().includes(q) || (p.merchant || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+      document.getElementById('filterCountLabel').textContent = `${filtered.length} ${t('productsCount')}`;
+      const grid = document.getElementById('categoriesProductsGrid');
+      const empty = document.getElementById('categoriesEmptyState');
+      if (filtered.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(p => productCardHTML(p)).join('');
+    }
+
+    function productCardHTML(p) {
+      const isTopup = p.condition === 'شحن';
+      const cur = getCurrencyText(true);
+      return `<article onclick="openProductDetail('${p.id}')" class="bg-white rounded-2xl p-2.5 shadow-sm hover:shadow-md transition border border-gray-100 cursor-pointer flex items-stretch gap-3"><div class="relative w-28 sm:w-32 h-28 sm:h-32 rounded-xl bg-navy overflow-hidden shrink-0 border border-gray-200"><img src="${p.img || DEFAULT_IMG}" alt="${escapeAttr(p.name)}" onerror="this.src='${DEFAULT_IMG}'" class="w-full h-full object-cover" />${isTopup ? `<span class="absolute top-1.5 right-1.5 bg-purple-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">${t('topupTag')}</span>` : ''}</div><div class="flex-1 min-w-0 flex flex-col"><h3 class="font-black text-sm text-navy line-clamp-2 leading-snug">${p.name}</h3><p class="text-[11px] text-gray-500 font-bold mt-0.5 truncate">🎮 ${dispCat(p.category)} • ${p.merchant}</p><div class="mt-1 flex items-baseline gap-1.5"><span class="text-priceRed font-black text-base">${Number(p.price).toLocaleString()} ${cur}</span></div><div class="mt-auto pt-2 flex gap-1.5"><button type="button" onclick="event.stopPropagation(); addToCart('${p.id}', 1)" class="flex-1 bg-buyYellow hover:bg-amber-400 text-navy font-black text-xs py-1.5 rounded-xl transition">${t('addToCart')}</button><button type="button" onclick="event.stopPropagation(); openChatModal('${escapeAttr(p.merchant)}', '${escapeAttr(p.name)}', '${escapeAttr(p.phone)}', '${p.id}')" class="bg-navy text-white font-black text-xs px-2.5 py-1.5 rounded-xl transition">💬</button></div></div></article>`;
+    }
+
+    function openProductDetail(id) {
+      const p = products.find(item => item.id === id);
+      if (!p) return;
+      const cur = getCurrencyText(true);
+      document.getElementById('productDetailContainer').innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2"><div class="h-72 sm:h-96 bg-navy overflow-hidden"><img src="${p.img || DEFAULT_IMG}" class="w-full h-full object-cover" /></div><div class="p-5 sm:p-7 space-y-4"><h1 class="text-2xl font-black text-navy">${p.name}</h1><div class="text-3xl font-black text-priceRed">${Number(p.price).toLocaleString()} ${cur}</div><p class="text-sm text-gray-700 font-semibold">${p.desc || ''}</p><div class="flex gap-2 pt-2"><button type="button" onclick="addToCart('${p.id}', 1)" class="flex-1 bg-buyYellow text-navy font-black py-3 rounded-xl">${t('addToCart')}</button><button type="button" onclick="openChatModal('${escapeAttr(p.merchant)}', '${escapeAttr(p.name)}', '${escapeAttr(p.phone)}', '${p.id}')" class="flex-1 bg-navy text-white font-black py-3 rounded-xl">${t('chatMerchant')}</button></div></div></div>`;
+      switchView('product');
+    }
+
+    function addToCart(productId, qty = 1) {
+      const p = products.find(i => i.id === productId); if (!p) return;
+      const existing = cart.find(i => i.id === productId);
+      if (existing) existing.qty += qty; else cart.push({ ...p, qty });
+      saveJSON(KEYS.cart, cart); updateCartBadges(); showToast(currentLang === 'en' ? `Added "${p.name}"` : `تم إضافة "${p.name}" للسلة`, '🛒');
+    }
+
+    function updateCartBadges() {
+      const count = cart.reduce((sum, i) => sum + i.qty, 0);
+      document.getElementById('desktopCartBadge').textContent = count;
+      document.getElementById('mobileCartBadge').textContent = count;
+    }
+
+    function toggleWalletNote() { document.getElementById('walletPayNote').classList.toggle('hidden', document.querySelector('input[name="orderPayMethod"]:checked')?.value !== 'wallet'); }
+    function renderCartView() {
+      const cur = getCurrencyText(true);
+      if (cart.length === 0) { document.getElementById('cartEmptyView').classList.remove('hidden'); document.getElementById('cartContentView').classList.add('hidden'); return; }
+      document.getElementById('cartEmptyView').classList.add('hidden'); document.getElementById('cartContentView').classList.remove('hidden');
+      const subtotal = cart.reduce((s, i) => s + Number(i.price) * i.qty, 0);
+      document.getElementById('cartItemsList').innerHTML = cart.map(item => `<div class="bg-white rounded-2xl p-3 flex items-center gap-3"><img src="${item.img || DEFAULT_IMG}" class="w-16 h-16 rounded-xl object-cover" /><div class="flex-1 font-black text-sm text-navy">${item.name} × ${item.qty}</div></div>`).join('');
+      document.getElementById('cartSubtotal').textContent = `${subtotal.toLocaleString()} ${cur}`;
+      document.getElementById('cartDelivery').textContent = `0 ${cur}`;
+      document.getElementById('cartTotal').textContent = `${subtotal.toLocaleString()} ${cur}`;
+    }
+
+    function submitOrder(e) {
+      e.preventDefault(); if (cart.length === 0) return;
+      orders.unshift({ id: 'ORD-' + Date.now().toString().slice(-6), customer: document.getElementById('orderName').value.trim(), phone: document.getElementById('orderPhone').value.trim(), address: document.getElementById('orderAddress').value.trim(), total: cart.reduce((s, i) => s + Number(i.price) * i.qty, 0), currency: getCurrencyText(true), createdAt: new Date().toLocaleString() });
+      saveJSON(KEYS.orders, orders);
+      window.lootCloud?.save("orders", orders[0].id, orders[0]).catch(err => console.warn("Order cloud save failed", err));
+      cart = []; saveJSON(KEYS.cart, cart); updateCartBadges(); document.getElementById('checkoutForm').reset(); renderCartView(); showToast('✅', '🎉'); switchView('home');
+    }
+
+    function updateSellPlanUI() {
+      const isFree = merchantPostedCount === 0;
+      document.getElementById('freeProductBadge').classList.toggle('hidden', !isFree);
+      document.getElementById('freeProductBanner').classList.toggle('hidden', !isFree);
+      document.getElementById('paidPlanRequiredBox').classList.toggle('hidden', isFree);
+      document.getElementById('pPlanReceipt').required = !isFree;
+      document.getElementById('submitProductBtn').textContent = isFree ? t('submitFree') : t('submitPaid');
+    }
+
+    function onSellerGovChange() {
+      const cfg = getCountryCfg(); const gov = document.getElementById('pGov').value;
+      document.getElementById('pCity').innerHTML = (cfg.regions[gov] || []).map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function compressImageFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas'); const maxW = 600; const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleProductImageUpload(e) {
+      const files = Array.from(e.target.files || []); const wrap = document.getElementById('pImagePreviewWrap'); uploadedProductImgs = []; wrap.innerHTML = '';
+      if (!files.length) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      files.slice(0, 6).forEach(f => compressImageFile(f, d => { uploadedProductImgs.push(d); wrap.innerHTML += `<img src="${d}" class="w-16 h-16 object-cover rounded-lg border" />`; }));
+    }
+
+    function handleProductVideoUpload(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader(); r.onload = ev => { uploadedProductVideo = ev.target.result; document.getElementById('pVideoPreview').src = uploadedProductVideo; document.getElementById('pVideoPreviewWrap').classList.remove('hidden'); }; r.readAsDataURL(f);
+    }
+
+    function handleSellerPlanReceiptUpload(e) { const f = e.target.files?.[0]; if (f) compressImageFile(f, d => { uploadedPlanReceiptImg = d; }); }
+    function getPlanPurposeText(planKey) { const cfg = getCountryCfg(); const cur = getCurrencyText(true); return planKey === 'pro' ? `متجر مميز (${cfg.proPlan} ${cur} / شهر)` : `متجر عادي (${cfg.basicPlan} ${cur} / شهر)`; }
+    function openPlanPaymentModal(planKey) { openPaymentModal(getPlanPurposeText(planKey)); }
+
+    function submitNewProduct(e) {
+      e.preventDefault(); const isFree = merchantPostedCount === 0; const newProductId = 'PRD-' + Date.now();
+      if (!isFree && !uploadedPlanReceiptImg) { showToast('من فضلك ارفع صورة إيصال التحويل', '⚠️'); return; }
+      products.unshift({ id: newProductId, ownerUid: window.lootCloud?.uid || null, name: document.getElementById('pName').value.trim(), category: document.getElementById('pCategory').value, condition: document.getElementById('pCondition').value, price: Number(document.getElementById('pPrice').value), delivery: Number(document.getElementById('pDelivery').value) || 0, country: currentCountry, gov: document.getElementById('pGov').value, city: document.getElementById('pCity').value, merchant: document.getElementById('pMerchant').value.trim(), phone: document.getElementById('pPhone').value.trim(), desc: document.getElementById('pDesc').value.trim(), img: uploadedProductImgs[0] || DEFAULT_IMG, imgs: uploadedProductImgs.length ? [...uploadedProductImgs] : [DEFAULT_IMG], video: uploadedProductVideo || '', status: isFree ? 'approved' : 'pending' });
+      saveJSON(KEYS.products, products);
+      window.lootCloud?.save("products", newProductId, products[0]).catch(err => { console.warn(err); showToast("الإعلان ما اترفعش للسيرفر، صغّر الصور وجرب تاني", "⚠️"); });
+      merchantPostedCount += 1; saveJSON(KEYS.merchantPostedCount, merchantPostedCount);
+      uploadedProductImgs = []; uploadedProductVideo = ''; uploadedPlanReceiptImg = ''; document.getElementById('addProductForm').reset(); updateSellPlanUI(); switchView('home');
+    }
+
+    /* ================= AI ASSISTANT ================= */
+    function openAiAssistantModal() { closeModals(); updateAiQuotaUI(); document.getElementById('modalBackdrop').classList.remove('hidden'); document.getElementById('aiAssistantModal').classList.remove('hidden'); }
+    function getAiQuotaState() { const now = Date.now(); let q = loadJSON(KEYS.aiQuota, null); if (!q || !q.resetAt || now >= q.resetAt) { q = { used: 0, resetAt: now + AI_RESET_MS }; saveJSON(KEYS.aiQuota, q); } return q; }
+    function updateAiQuotaUI() {
+      const q = getAiQuotaState();
+      if (isAdminLoggedIn) { document.getElementById('aiCenterQuotaBadge').textContent = '∞'; document.getElementById('desktopAiQuotaBadge').textContent = '∞'; document.getElementById('aiModalQuotaLabel').textContent = t('aiAdminRem'); return Infinity; }
+      const left = Math.max(0, AI_DAILY_LIMIT - q.used);
+      document.getElementById('aiCenterQuotaBadge').textContent = `${left}/${AI_DAILY_LIMIT}`;
+      document.getElementById('desktopAiQuotaBadge').textContent = `${left}/${AI_DAILY_LIMIT}`;
+      document.getElementById('aiModalQuotaLabel').textContent = `${t('aiRem')}: ${left} / ${AI_DAILY_LIMIT}`;
+      return left;
+    }
+    async function sendAiMessage() {
+      const left = updateAiQuotaUI(); if (!isAdminLoggedIn && left <= 0) return;
+      const input = document.getElementById('aiInput'); const text = input.value.trim(); if (!text) return;
+      if (!isAdminLoggedIn) { const q = getAiQuotaState(); q.used += 1; saveJSON(KEYS.aiQuota, q); }
+      updateAiQuotaUI();
+      const box = document.getElementById('aiMessages');
+      box.innerHTML += `<div class="bg-purple-600 text-white rounded-2xl p-3 text-sm font-bold max-w-[85%] ms-auto">${text}</div>`;
+      box.innerHTML += `<div class="bg-white border rounded-2xl p-3.5 text-sm font-semibold text-gray-800 max-w-[92%]">منور <b>لُوت | Loot</b> يا بطل! 🎮 اسألني عن ببجي، باونتي راش، براول ستارز، فري فاير، أو التحويل على <b>${WALLET_NUMBER}</b>.</div>`;
+      input.value = ''; box.scrollTop = box.scrollHeight;
+    }
+
+    /* ================= FIREBASE LIVE CHATS ================= */
+    function renderChatsListView() {
+      const container = document.getElementById('chatsListContainer');
+      const list = Object.values(conversations).sort((a, b) => (b.updatedAtMs || b.updatedAt || 0) - (a.updatedAtMs || a.updatedAt || 0));
+      if (list.length === 0) { container.innerHTML = `<div class="text-center py-8 bg-gray-50 rounded-2xl border border-gray-200 text-xs font-bold text-gray-500">${currentLang === 'en' ? 'No chats yet' : 'لسه مفيش محادثات'}</div>`; return; }
+      const myUid = window.lootCloud?.uid;
+      container.innerHTML = list.map(conv => {
+        const readAt = myUid ? Number(conv.readAtByUid?.[myUid] || 0) : 0;
+        const unread = !!(myUid && conv.lastSenderId && conv.lastSenderId !== myUid && Number(conv.updatedAtMs || 0) > readAt);
+        return `<div onclick="openChatModal('${escapeAttr(conv.merchant)}', '${escapeAttr(conv.subject)}', '${escapeAttr(conv.phone)}', '${escapeAttr(conv.productId || '')}', '${escapeAttr(conv.key)}')" class="flex items-center gap-3 bg-gray-50 hover:bg-purple-50 border border-gray-200 p-3 rounded-2xl cursor-pointer transition"><div class="w-11 h-11 rounded-full bg-navy text-brand flex items-center justify-center font-black text-lg shrink-0">🎮</div><div class="flex-1 min-w-0"><h4 class="font-black text-sm text-navy truncate">${conv.merchant}</h4><p class="text-xs font-semibold text-gray-600 truncate">${conv.lastMessage || conv.subject}</p></div>${unread ? '<span class="min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center">●</span>' : ''}</div>`;
+      }).join('');
+    }
+
+    function openChatModal(merchant, subject, phone, productId = '', existingKey = '') {
+      closeModals();
+      const uid = window.lootCloud?.uid;
+      const seller = products.find(p => p.id === productId)?.ownerUid;
+      if (!uid) { showToast('لسه بنتصل بالسيرفر، جرب تاني', '⏳'); return; }
+      if (!existingKey && (!seller || seller === uid)) { showToast('مينفعش تفتح شات على الإعلان ده', '⚠️'); return; }
+      activeChatKey = existingKey || `${productId}__${uid}`;
+      if (!conversations[activeChatKey]) {
+        conversations[activeChatKey] = {
+          key: activeChatKey, merchant, subject, phone: phone || '', productId,
+          lastMessage: '', updatedAt: Date.now(), updatedAtMs: Date.now(), messages: [],
+          members: [uid, seller]
+        };
+        saveJSON(KEYS.conversations, conversations);
+        
+      }
+      document.getElementById('chatTitle').textContent = `${merchant} 💬`;
+      document.getElementById('chatSubtitle').textContent = `${subject} ${phone ? '| ' + phone : ''}`;
+      const callBtn = document.getElementById('chatCallBtn');
+      if (phone) { callBtn.href = `tel:${phone}`; callBtn.classList.remove('hidden'); } else { callBtn.classList.add('hidden'); }
+      const readMap = { ...(conversations[activeChatKey].readAtByUid || {}) };
+      if (window.lootCloud?.uid) readMap[window.lootCloud.uid] = Date.now();
+      conversations[activeChatKey].readAtByUid = readMap;
+      saveJSON(KEYS.conversations, conversations);
+      const chatKey = activeChatKey;
+      const ready = window.lootCloud.saveConversation(chatKey, { ...conversations[chatKey], readAtByUid: readMap });
+      renderChatsListView();
+      renderActiveChatMessages();
+      ready.then(() => window.lootChatCloud.listenMessages(chatKey, (key, cloudMsgs) => {
+        if (!cloudMsgs.length || !conversations[key]) return;
+        conversations[key].messages = cloudMsgs;
+        saveJSON(KEYS.conversations, conversations);
+        if (activeChatKey === key) renderActiveChatMessages();
+        renderChatsListView();
+      })).catch(err => console.warn(err));
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+      document.getElementById('chatModal').classList.remove('hidden');
+    }
+
+    function renderActiveChatMessages() {
+      const box = document.getElementById('chatMessages');
+      const conv = conversations[activeChatKey];
+      if (!box || !conv) return;
+      const myUid = window.lootChatCloud?.uid;
+      box.innerHTML = conv.messages.map(m => {
+        const isMe = (myUid && m.senderId === myUid) || (!myUid && m.sender === 'me');
+        const bubbleCls = isMe ? 'bg-purple-600 text-white rounded-2xl rounded-tl-none ms-auto' : 'bg-white border border-gray-200 text-gray-800 rounded-2xl rounded-tr-none';
+        const body = m.type === 'image' ? `<img src="${m.src}" alt="img" class="max-w-[210px] rounded-xl" />` : m.type === 'video' ? `<video src="${m.src}" controls playsinline class="max-w-[220px] rounded-xl bg-black"></video>` : `<div>${String(m.text || '').replace(/</g, '&lt;')}</div>`;
+        return `<div class="${bubbleCls} p-2.5 text-sm font-semibold max-w-[85%] shadow-sm">${body}</div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || !activeChatKey || !conversations[activeChatKey]) return;
+      const msg = { id: 'msg_' + Date.now(), sender: 'me', senderId: window.lootCloud?.uid || null, type: 'text', text, time: new Date().toLocaleTimeString(), createdAtMs: Date.now() };
+      conversations[activeChatKey].messages.push(msg);
+      conversations[activeChatKey].lastMessage = text;
+      conversations[activeChatKey].lastSenderId = window.lootCloud?.uid || null;
+      conversations[activeChatKey].updatedAt = Date.now();
+      conversations[activeChatKey].updatedAtMs = Date.now();
+      saveJSON(KEYS.conversations, conversations);
+      input.value = '';
+      renderActiveChatMessages();
+      renderChatsListView();
+      window.lootChatCloud?.saveConversation(activeChatKey, conversations[activeChatKey]).catch(() => {});
+      window.lootChatCloud?.sendMessage(activeChatKey, msg).catch(() => {});
+    }
+
+    function sendChatMedia(e, type) {
+      const file = e.target.files?.[0];
+      if (!file || !activeChatKey || !conversations[activeChatKey]) return;
+      const saveMsg = src => {
+        const msg = { id: 'msg_' + Date.now(), sender: 'me', senderId: window.lootCloud?.uid || null, type, src, time: new Date().toLocaleTimeString(), createdAtMs: Date.now() };
+        conversations[activeChatKey].messages.push(msg);
+        conversations[activeChatKey].lastMessage = type === 'image' ? '📷 صورة' : '🎥 فيديو';
+        conversations[activeChatKey].lastSenderId = window.lootCloud?.uid || null;
+        conversations[activeChatKey].updatedAt = Date.now();
+        conversations[activeChatKey].updatedAtMs = Date.now();
+        saveJSON(KEYS.conversations, conversations);
+        renderActiveChatMessages();
+        renderChatsListView();
+        window.lootChatCloud?.sendMessage(activeChatKey, msg).catch(() => {});
+      };
+      if (type === 'image') compressImageFile(file, saveMsg);
+      else { const r = new FileReader(); r.onload = ev => saveMsg(ev.target.result); r.readAsDataURL(file); }
+      e.target.value = '';
+    }
+
+    /* ================= ADMIN / SUPPORT / PAYMENT ================= */
+    function openAdminModal() { closeModals(); document.getElementById('modalBackdrop').classList.remove('hidden'); document.getElementById('adminModal').classList.remove('hidden'); }
+    function openSupportModal() { closeModals(); document.getElementById('modalBackdrop').classList.remove('hidden'); document.getElementById('supportModal').classList.remove('hidden'); }
+    function openPaymentModal(purpose) { if (!checkPlanPurchaseAllowed()) return; closeModals(); currentPayPurpose = purpose; document.getElementById('payModalPurpose').textContent = purpose; document.getElementById('modalBackdrop').classList.remove('hidden'); document.getElementById('paymentModal').classList.remove('hidden'); }
+    function openAdPaymentModal() { const cfg = getCountryCfg(); const cur = getCurrencyText(true); openPaymentModal(`إعلان مميز (${cfg.adDaily} ${cur}/يوم)`); }
+    function handleReceiptUpload(e) { const f = e.target.files?.[0]; if (f) compressImageFile(f, d => { uploadedReceiptImg = d; }); }
+    function submitPaymentReceipt(e) { e.preventDefault(); if (!checkPlanPurchaseAllowed()) return; receipts.unshift({ id: 'RCP-' + Date.now().toString().slice(-5), sender: document.getElementById('receiptSender').value.trim(), purpose: currentPayPurpose, img: uploadedReceiptImg, status: 'pending', createdAt: new Date().toLocaleString() }); saveJSON(KEYS.receipts, receipts); window.lootCloud?.save("receipts", receipts[0].id, receipts[0]).catch(err => console.warn("Receipt cloud save failed", err)); planState.status = 'pending'; savePlanState(); closeModals(); showToast('⏳'); }
+    function submitComplaint(e) { e.preventDefault(); complaints.unshift({ id: 'CMP-' + Date.now().toString().slice(-5), name: document.getElementById('compName').value.trim(), phone: document.getElementById('compPhone').value.trim(), subject: document.getElementById('compSubject').value.trim(), message: document.getElementById('compMessage').value.trim(), createdAt: new Date().toLocaleString() }); saveJSON(KEYS.complaints, complaints); window.lootCloud?.save("complaints", complaints[0].id, complaints[0]).catch(err => console.warn("Complaint cloud save failed", err)); e.target.reset(); closeModals(); showToast(t('supportSentToast'), '📩'); }
+    async function adminLogin(source) { const email = document.getElementById(source === 'modal' ? 'modalAdminEmail' : 'adminEmail').value.trim().toLowerCase(); const pass = document.getElementById(source === 'modal' ? 'modalAdminPassword' : 'adminPassword').value; let ok = false; if (email === ADMIN_EMAIL) { try { await window.lootCloud.adminSignIn(email, pass); ok = true; } catch (err) { console.warn(err); } } if (ok) { isAdminLoggedIn = true; document.getElementById('adminLoginBox').classList.add('hidden'); document.getElementById('adminDashboard').classList.remove('hidden'); document.getElementById('adminLogoutBtn').classList.remove('hidden'); updateAiQuotaUI(); closeModals(); switchView('account'); renderAdminDashboard(); } else { showToast('❌'); } }
+    function adminLogout() { window.lootCloud?.adminSignOut(); isAdminLoggedIn = false; document.getElementById('adminLoginBox').classList.remove('hidden'); document.getElementById('adminDashboard').classList.add('hidden'); document.getElementById('adminLogoutBtn').classList.add('hidden'); updateAiQuotaUI(); }
+    function renderAdminDashboard() { document.getElementById('statProducts').textContent = products.length; document.getElementById('statOrders').textContent = orders.length; document.getElementById('statReceipts').textContent = receipts.length; document.getElementById('statComplaints').textContent = complaints.length; document.getElementById('adminProductsList').innerHTML = products.map(p => `<div class="flex justify-between bg-gray-50 p-2.5 rounded-xl text-xs font-bold"><span>${p.name} — ${p.merchant}</span><button type="button" onclick="deleteProduct('${p.id}')" class="bg-red-600 text-white px-2.5 py-1 rounded-lg">حذف</button></div>`).join(''); document.getElementById('adminOrdersList').innerHTML = orders.map(o => `<div class="bg-gray-50 p-2.5 rounded-xl text-xs font-bold">${o.id} — ${o.customer}</div>`).join(''); document.getElementById('adminReceiptsList').innerHTML = receipts.map(r => `<div class="bg-gray-50 p-2.5 rounded-xl text-xs font-bold">${r.sender} — ${r.purpose} (${r.status})</div>`).join(''); document.getElementById('adminComplaintsList').innerHTML = complaints.map(c => `<div class="bg-red-50 p-2.5 rounded-xl text-xs font-bold">${c.subject} — ${c.name}: ${c.message}</div>`).join(''); }
+    function deleteProduct(id) { products = products.filter(p => p.id !== id); saveJSON(KEYS.products, products); window.lootCloud?.remove("products", id).catch(err => console.warn("Product cloud delete failed", err)); renderAdminDashboard(); renderHomeView(); renderCategoriesView(); }
+
+    window.lootAdminRows = (name, rows) => {
+      if (name === "orders") orders = rows; else if (name === "receipts") receipts = rows; else complaints = rows;
+      if (isAdminLoggedIn) renderAdminDashboard();
+    };
+
+    // Firebase realtime bridge: keep the existing UI and localStorage as fallback.
+    let lootRealtimeStarted = false;
+    function startLootRealtime() {
+      if (lootRealtimeStarted || !window.lootCloud?.enabled) return;
+      lootRealtimeStarted = true;
+      const cloud = window.lootCloud;
+      cloud.listen("products", rows => {
+        products = rows.sort((a,b) => Number(b.updatedAtMs || 0) - Number(a.updatedAtMs || 0));
+        saveJSON(KEYS.products, products);
+        renderHomeView(); renderCategoriesView();
+        if (isAdminLoggedIn) renderAdminDashboard();
+      });
+      cloud.listen("conversations", rows => {
+        const map = { ...conversations };
+        rows.forEach(c => {
+          const key = c.key || c.id;
+          if (key) map[key] = { ...(map[key] || {}), ...c, key, messages: (map[key] || {}).messages || [] };
+        });
+        conversations = map;
+        saveJSON(KEYS.conversations, conversations);
+        renderChatsListView();
+      });
+    }
+    window.addEventListener("loot-cloud-ready", e => {
+      const badge = document.getElementById("lootConnectionBadge");
+      if (badge) {
+        badge.textContent = e.detail.status || (e.detail.enabled ? "Live" : "Local");
+        badge.className = "shrink-0 text-[10px] font-black px-2 py-1 rounded-lg " +
+          (e.detail.enabled ? "bg-emerald-600 text-white" : "bg-gray-600 text-white");
+      }
+      if (e.detail.enabled) startLootRealtime();
+    });
+    window.addEventListener("loot-cloud-status", e => {
+      const badge = document.getElementById("lootConnectionBadge");
+      if (badge) {
+        badge.textContent = e.detail.status || "Local";
+        badge.className = "shrink-0 text-[10px] font-black px-2 py-1 rounded-lg " +
+          (e.detail.enabled ? "bg-emerald-600 text-white" : "bg-gray-600 text-white");
+      }
+    });
+    // The module may finish before this classic script attaches its event listener.
+    if (window.lootCloud?.enabled) startLootRealtime();
+  </script>
+</body>
+</html>
